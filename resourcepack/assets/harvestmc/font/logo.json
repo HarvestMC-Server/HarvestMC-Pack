@@ -44,6 +44,15 @@
       "chars": [
         "\ue104"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 60,
+      "ascent": 9,
+      "chars": [
+        "\ue105"
+      ]
     }
   ]
 }
