@@ -8,6 +8,42 @@
       "chars": [
         "\ue100"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 48,
+      "ascent": 9,
+      "chars": [
+        "\ue101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 64,
+      "ascent": 9,
+      "chars": [
+        "\ue102"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 80,
+      "ascent": 9,
+      "chars": [
+        "\ue103"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 96,
+      "ascent": 9,
+      "chars": [
+        "\ue104"
+      ]
     }
   ]
 }
