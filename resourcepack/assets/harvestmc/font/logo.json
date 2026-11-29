@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 36,
+      "ascent": 7,
+      "chars": [
+        "\ue100"
+      ]
+    }
+  ]
+}
