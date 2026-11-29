@@ -1402,6 +1402,234 @@ def paint_chick(t, V):
 
 
 # ---------------------------------------------------------------------------
+# HARVESTMC RED HEN (the server's own breed, used for chicken_temperate):
+# russet body, golden neck hackles that drape over the shoulders, a glossy
+# black tail with a green sheen, black-tipped wings, a fluffy buff underside,
+# red comb / wattles / face / earlobes, orange eyes, yellow beak and legs.
+# Chicks are warm buff with a chestnut stripe down the back.
+# ---------------------------------------------------------------------------
+
+def _tri(u):
+    """Triangle wave 0..1..0 with period 1 (pointed feather tips)."""
+    return 1 - 2 * np.abs(u - np.floor(u) - 0.5)
+
+
+def red_hen_materials(t):
+    t.material("chestnut", "#ad5428", dl=0.05, hs=4)
+    t.material("russet", "#c0672f", dl=0.05, hs=4)
+    t.material("gold", "#d2843a", dl=0.05, hs=4, top=0.97)
+    t.material("buff", "#dfb07e", dl=0.045, hs=4)
+    t.material("tail", "#2a2422", dl=0.05, hs=2, sat=0.0)
+    t.material("sheen", "#2c5143", dl=0.05, hs=2)
+    t.material("red", "#d62f28", dl=0.06, hs=5)
+    t.material("beak", "#f1d27a", dl=0.06, hs=5)
+    t.material("leg", "#e8b23a", dl=0.06, hs=5)
+
+
+def paint_red_hen(t, V):
+    red_hen_materials(t)
+    head, body, wing = t.sel("head"), t.sel("body"), t.sel("wing")
+    t.setmat(t.sel(), "chestnut", 0)
+    t.setmat(head, "gold", 0)
+    t.setmat(t.sel("beak"), "beak", 0)
+    t.setmat(t.sel("wattle"), "red", 0)
+    t.setmat(t.sel("leg"), "leg", 0)
+    top = body & t.sel(facing="up")
+    breast = body & t.sel(facing="north")
+    under = body & t.sel(facing="down")
+    rear = body & t.sel(facing="south")
+    sides = body & (np.abs(t.N[..., 0]) > 0.5)
+    t.setmat(breast, "russet", 0)
+    t.setmat(under, "buff", 0)
+    t.setmat(sides & (t.Y > 18.1), "buff", 0)
+    t.setmat(wing & t.sel(facing="side"), "russet", 0.3)   # folded wing a shade lighter than the body
+    # golden hackle cape: pointed feathers draping over the shoulders and the top of the breast
+    cape = top & (t.Z < -2.9 + 1.0 * _tri(t.X / 0.95 + 0.25))
+    bib = breast & (t.Y < 13.8 + 0.8 * _tri(t.X / 0.95 + 0.25))
+    t.setmat(cape, "gold", 0)
+    t.setmat(bib, "gold", -0.3)
+    # glossy black tail: coverts on the rear of the back, sickle feathers on the rear face
+    lobes = 2 * ((t.X / 1.2 + 0.5) - np.floor(t.X / 1.2 + 0.5)) - 1
+    coverts = top & (t.Z > 1.9 + 0.55 * lobes * lobes)
+    tail_line = 16.5 + 0.45 * np.cos(t.X * 1.6)
+    tail = (rear & (t.Y < tail_line)) | (sides & (t.Z > 3.05) & (t.Y < 15.9))
+    t.setmat(coverts | tail, "tail", 0)
+    t.setmat(rear & (t.Y > 18.0), "buff", 0)
+
+    t.shade(t.sel(["head", "body", "wing", "beak", "wattle"]), top=0.5, bottom=-1.1, vgrad=1.0)
+    t.lv[t.sel("beak", facing="up")] += 0.6
+
+    # feather rows on the russet parts, hackle streaks on the gold, fluff underneath
+    plain_top = top & ~cape & ~coverts
+    scallops(t, plain_top, (0, 0, 1), size=1.35, seed=1)
+    scallops(t, sides & ~tail & (t.Y <= 18.1), (0, 0.35, 1), size=1.35, seed=2)
+    scallops(t, breast & ~bib, (0, 1, 0.2), size=1.2, seed=3, dark=-1.0)
+    scallops(t, coverts, (0, 0, 1), size=1.1, seed=4, dark=-0.9, light=0.9)
+    t.strokes(cape, (0, 0, 1), density=0.09, lmin=2, lmax=4, amps=(-1.3, 0.9), probs=(0.55, 0.45), seed=201)
+    t.strokes(bib, (0, 1, 0), density=0.09, lmin=2, lmax=3, amps=(-1.2, 0.9), probs=(0.5, 0.5), seed=202)
+    t.strokes(under | (rear & (t.Y > 18.0)) | (sides & (t.Y > 18.1)), (0, 0, 1), density=0.07, lmin=1, lmax=3,
+              amps=(1, -1), probs=(0.5, 0.5), seed=203)
+    # cape / bib rims: a dark line where the gold tips lie on the russet
+    for m, cut in ((cape, top & ~cape), (bib, breast & ~bib)):
+        rim = cut & (np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1))
+        t.lv[rim] -= 1.2
+
+    # neck hackles: long golden feathers with dark shafts running down the lower head
+    neck = head & (t.Y > 11.4) & (np.abs(t.N[..., 1]) < 0.5)
+    t.strokes(neck, (0, 1, 0), density=0.10, lmin=3, lmax=5, amps=(-1.4, 0.9), probs=(0.55, 0.45), seed=204)
+    t.lv[head & (t.Y < 11.0)] += 0.5
+    t.strokes(head & (t.Y <= 11.4), (0, 1, 0.5), density=0.04, lmin=2, lmax=3, amps=(-1, 1), seed=205)
+    t.lv[head & (t.Y > 14.2)] -= 0.6
+
+    # tail: feathers fanning out upward (rays from below the tail), a green gloss near the top of each
+    fan = tail & rear
+    sec = np.arctan2(t.X, 19.2 - t.Y) / 0.30 + 0.5
+    fr_ = sec - np.floor(sec)
+    t.lv[fan & (fr_ < 0.14)] -= 1.3
+    t.lv[fan & (fr_ >= 0.2) & (fr_ < 0.42) & (t.Y < 15.0)] += 0.6
+    t.setmat(fan & (fr_ >= 0.55) & (fr_ < 0.78) & (t.Y < 14.4), "sheen", None)
+    t.lv[fan & (t.Y > tail_line - 0.3)] -= 0.7
+    gloss = coverts & (vnoise(t.P, 0.6, 31) > 0.64)
+    t.setmat(gloss, "sheen", None)
+
+    # wings: russet coverts, a dark bar, then flight feathers with black tips
+    wy = (t.Y - 13.0) / 4.0
+    wz = (t.Z + 3.0) / 6.0
+    ws = wing & t.sel(facing="side")
+    edge_y = 0.40 + 0.18 * wz
+    scallops(t, ws & (wy < edge_y), (0, 0.3, 1), size=1.0, seed=6, dark=-1.0)
+    t.lv[ws & (wy < 0.30) & (wz < 0.25)] += 0.7                  # sunlit shoulder
+    t.lv[ws & (np.abs(wy - edge_y) < 0.05)] -= 1.6
+    prim = ws & (wy >= edge_y + 0.05)
+    sv = (wy - 0.42 * wz) / 0.2
+    fr = sv - np.floor(sv)
+    black_tip = prim & (wz > 0.76 + 0.12 * fr)
+    t.setmat(black_tip, "tail", 0.2)
+    t.lv[prim & (fr < 0.2)] -= 1.4
+    t.lv[prim & (fr >= 0.2) & (fr < 0.4)] += 0.7
+    t.lv[wing & (t.N[..., 1] > 0.5)] -= 0.8
+    t.lv[wing & (t.N[..., 1] < -0.5)] += 0.3
+    t.lv[ws & ((t.edge == 2) | ((t.edge == 3) & (t.Z > 2.0)))] -= 1.2   # outline the folded wing
+    t.lv[ws & (t.edge == 1)] += 0.4
+
+    # bare red face round the eyes, earlobes behind them
+    hs = head & (np.abs(t.N[..., 0]) > 0.5)
+    face = hs & ((((t.Z + 6.0) / 1.35) ** 2 + ((t.Y - 10.4) / 1.05) ** 2) <= 1.0)
+    face |= head & t.sel(facing="north") & (np.abs(t.X) > 1.45) & (t.Y > 9.5) & (t.Y < 11.3)
+    t.setmat(face, "red", 0.0)
+    lobe = hs & ((((t.Z + 4.55) / 0.42) ** 2 + ((t.Y - 12.0) / 0.55) ** 2) <= 1.0)
+    t.setmat(lobe, "red", 0.2)
+    t.lv[lobe & (t.Y < 11.75)] += 0.8
+    t.lv[lobe & (t.Y > 12.35)] -= 0.8
+
+    # comb on top of the head + its front/back ends, serrated
+    comb = head & (np.abs(t.X) < 0.8) & ((t.N[..., 1] < -0.5) | ((t.Y < 9.9) & (np.abs(t.N[..., 2]) > 0.5)))
+    t.setmat(comb, "red", 0.7)
+    t.lv[comb & (np.abs(t.X) > 0.5)] -= 1.0
+    serr = comb & (t.N[..., 1] < -0.5) & ((np.floor((t.Z + 6) * 2) % 2) == 0) & (np.abs(t.X) > 0.25)
+    t.lv[serr] -= 0.9
+    # wattle lobes
+    t.stamp("wattle", "front", ["...dd...", "...dd...", "...d....", "........",
+                                "........", "........", "s......s", "ssssssss"], 0, 0, {"d": ("d", -1.6), "s": ("d", -1.0)})
+    t.stamp("wattle", "front", [".hh.", "h..."], 1, 1, {"h": ("d", 1.3)})
+    # beak: nostrils, mouth line, darker hooked tip
+    t.stamp("beak", "top", ["........", "...n..n."], 4, 0, {"n": ("d", -2.2)})
+    for fc in ("right", "left"):
+        t.stamp("beak", fc, ["", "", "", "mmmmmmmm"], 0, 0, {"m": ("d", -1.8)})
+    t.stamp("beak", "front", ["", "", "", "mmmmmmmmmmmmmmmm"], 0, 0, {"m": ("d", -1.8)})
+    t.lv[t.sel("beak", "front") & (t.Y > 12.4)] -= 0.6
+    t.lv[t.sel("beak") & (t.Z < -7.5)] -= 0.5
+    # orange eyes wrapping round the front corners of the head
+    lg = {"k": ("c", "#160f0c"), "w": ("c", "#fffbf0"), "o": ("c", "#e0822a"), "r": ("c", "#a8431f")}
+    eye_side = [".oo.",
+                "okko",
+                "okwr",
+                "okkr",
+                ".rr."]
+    for fc in ("right", "left"):
+        f = t.face("head", fc)
+        c, r = t.to_face("head", fc, -2 if fc == "right" else 2, 9.7, -6.0)
+        cc = int(round(c))
+        flip = cc < f["w"] // 2
+        c0 = cc - 4 if not flip else cc
+        t.stamp("head", fc, eye_side, c0, 3, lg, flip=flip)
+    t.stamp("head", "front", ["o.", "kk", "kk", "kr", "r."], 0, 3, lg)
+    t.stamp("head", "front", [".o", "kk", "kk", "rk", ".r"], 14, 3, lg)
+
+    # legs: scaly yellow shanks and toes
+    lg_ = t.sel("leg")
+    t.shade(lg_, top=0.4, bottom=-0.6, vgrad=0.0, e_side=0.0, e_top=0.0, e_bot=0.0, e_flat=0.0)
+    for ff in t.faces:
+        if ff["label"] == "leg" and ff["face"] in ("right", "front", "left", "back"):
+            x0, y0 = ff["x"], ff["y"]
+            for rr in range(ff["h"]):
+                if rr % 4 == 3:
+                    t.lv[y0 + rr, x0:x0 + ff["w"]] -= 1.1
+            t.lv[y0:y0 + ff["h"], x0 + 4] -= 0.8
+            t.lv[y0:y0 + ff["h"], x0 + 7] += 0.8
+            t.lv[y0:y0 + 2, x0:x0 + ff["w"]] -= 1.0
+    fb = t.face("leg", "bottom")
+    x0, y0 = fb["x"], fb["y"]
+    t.lv[y0 + 4:y0 + 12, x0 + 3] -= 1.6
+    t.lv[y0 + 4:y0 + 12, x0 + 8] -= 1.6
+    t.lv[y0 + 11, x0:x0 + 12] -= 1.4
+    t.lv[y0 + 4:y0 + 11, x0 + 1] += 0.8
+    t.lv[y0 + 4:y0 + 11, x0 + 5] += 0.8
+    t.lv[y0 + 4:y0 + 11, x0 + 10] += 0.8
+    t.lv[y0:y0 + 4, x0 + 5] += 0.8
+
+
+def paint_red_chick(t, V):
+    t.material("down", "#f6cf83", dl=0.05, hs=5, top=0.975, sat=0.02)
+    t.material("pale", "#fbe5b4", dl=0.045, hs=5, sat=0.02)
+    t.material("stripe", "#b8723c", dl=0.05, hs=4)
+    t.material("beak", "#f0a052", dl=0.06, hs=5)
+    t.material("leg", "#efa848", dl=0.06, hs=5)
+    t.material("blush", "#f3a07c", dl=0.04)
+    body = t.sel("body")
+    t.setmat(t.sel(), "down", 0)
+    t.setmat(body & (t.N[..., 1] > 0.5), "pale", 0.4)
+    t.setmat(body & t.sel(facing="north") & (t.Y > 20.6), "pale", 0.2)
+    t.setmat(t.sel("beak"), "beak", 0)
+    t.setmat(t.sel(["leg", "foot"]), "leg", 0)
+    wing = t.sel("wing")
+    # soft chestnut stripe from the crown down the back
+    stripe = body & (np.abs(t.X) < 0.5 + 0.12 * np.sin(t.Z * 2.3)) & \
+        ((t.N[..., 1] < -0.5) & (t.Z > -1.4) | (t.sel(facing="south") & (t.Y < 20.6)))
+    t.setmat(stripe, "stripe", 0)
+    t.shade(body, top=0.6, bottom=-0.8, vgrad=0.6, e_top=0.6, e_bot=-0.6, e_side=-0.35)
+    t.shade(t.sel("beak"), top=0.6, bottom=-1.0, vgrad=0.5)
+    t.strokes(body, (0, 1, 0.6), density=0.05, lmin=2, lmax=2, amps=(1, -1), probs=(0.6, 0.4), seed=221)
+    rim = body & ~stripe & (np.roll(stripe, 1, 1) | np.roll(stripe, -1, 1))
+    t.lv[rim] += 0.7
+    t.lv[wing] -= 0.8
+    for ff in t.faces:
+        if ff["label"] == "wing":
+            t.lv[ff["y"]:ff["y"] + ff["h"], ff["x"] + 1] -= 0.8
+            t.lv[ff["y"] + ff["h"] - 2:ff["y"] + ff["h"], ff["x"]:ff["x"] + ff["w"]] -= 0.8
+        if ff["label"] == "leg":
+            t.lv[ff["y"] + 3, ff["x"]:ff["x"] + ff["w"]] -= 1.0
+            t.lv[ff["y"]:ff["y"] + ff["h"], ff["x"]] -= 0.6
+            t.lv[ff["y"]:ff["y"] + ff["h"], ff["x"] + ff["w"] - 1] += 0.6
+        if ff["label"] == "foot" and ff["face"] == "top":
+            t.lv[ff["y"]:ff["y"] + ff["h"], ff["x"] + 1] -= 1.2
+            t.lv[ff["y"]:ff["y"] + ff["h"], ff["x"] + 2] -= 1.2
+            t.lv[ff["y"], ff["x"]:ff["x"] + ff["w"]] -= 0.8
+    t.setmat(wing & (t.Z > 0.6), "stripe", 0.6)
+    # tuft on top of the head
+    t.stamp("body", "top", ["......", "...h..", "..dh..", "..d.h.", "...d..", "......"], 5, 5,
+            {"d": ("d", -1.6), "h": ("d", 1.2)})
+    lg = eye_legend(t, dark="#1d1612")
+    t.stamp("body", "front", EYE_TINY, 2, 3, lg)
+    t.stamp("body", "front", EYE_TINY, 10, 3, lg)
+    t.stamp("body", "front", [".bb", "bbb"], 0, 9, {"b": ("m", "blush", 0.4)})
+    t.stamp("body", "front", ["bb.", "bbb"], 13, 9, {"b": ("m", "blush", 0.4)})
+    t.stamp("beak", "front", ["", "", "mmmmmmmm"], 0, 0, {"m": ("d", -1.6)})
+    t.lv[t.sel("beak", "top")] += 0.8
+    t.stamp("body", "back", ["......", "..hh..", ".hddh.", "..dd.."], 5, 2, {"d": ("d", -1.2), "h": ("d", 1.0)})
+
+
+# ---------------------------------------------------------------------------
 # Previews
 # ---------------------------------------------------------------------------
 
@@ -1548,8 +1776,9 @@ TEXTURES = [
     ("cow/cow_temperate_baby.png", "cow_baby", paint_cow_baby),
     ("pig/pig_temperate.png", "pig", paint_pig),
     ("pig/pig_temperate_baby.png", "pig_baby", paint_pig_baby),
-    ("chicken/chicken_temperate.png", "chicken", paint_chicken),
-    ("chicken/chicken_temperate_baby.png", "chicken_baby", paint_chick),
+    # paint_chicken / paint_chick are the earlier white hen + yellow chick
+    ("chicken/chicken_temperate.png", "chicken", paint_red_hen),
+    ("chicken/chicken_temperate_baby.png", "chicken_baby", paint_red_chick),
     ("sheep/sheep.png", "sheep", paint_sheep),
     ("sheep/sheep_baby.png", "sheep_baby", paint_sheep_baby),
     ("sheep/sheep_wool.png", "sheep_fur", paint_wool),
