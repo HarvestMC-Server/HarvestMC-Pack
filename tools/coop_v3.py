@@ -15,7 +15,8 @@ Models (all in the coop's model space: origin = centre of the hen house footprin
   part_coop_popdoor sliding pop door (SLIDE part, offset 0: it slides up by POP_SLIDE in the day)
   part_coop_gate    yard gate (SWING part, hinge at its origin)
   part_coop_vane    rooster of the weathervane (VANE part, axis at its origin)
-  part_coop_eggs_N  N = 1..9 brown eggs in the roll-away tray under the nest boxes (the Core shows the eggs waiting)
+  part_coop_eggs_N  N = 1..15 white eggs in the roll-away tray under the nest boxes (the Core shows the eggs waiting;
+                    15 is a level 1 coop's output-cap)
   part_coop_feed_N  N = 1..4 grain in the yard trough, a quarter full to heaped (the Core shows how much feed is left;
                     drawn round the yard origin like coop_yard)
 
@@ -75,6 +76,7 @@ NB_TOP = NB_HI + NB_D * math.tan(math.radians(22.5))
 NESTS = (-2.95, 0.0, 2.95)          # nest centres (z), between the dividers at z = -1.5 and 1.5
 TRAY_X0, TRAY_X1 = X1 + NB_D + 0.12, X1 + NB_D + 1.55   # roll-away egg tray along the front of the nest boxes
 TRAY_FLOOR = NB_LO - 0.05
+TRAY_LIP = 0.2                # how far the tray lip stands above the straw
 SIGN_Y0, SIGN_Y1 = NB_LO + 2.3, NB_HI - 0.1          # EGGS sign on the nest box front
 TALLY_Y0, TALLY_Y1, TALLY_T = NB_LO + 0.8, NB_LO + 2.15, 0.16   # slate the Core writes the egg count on
 TROUGH = (-6.2, -12.0)              # yard feed trough centre (x, z)
@@ -643,55 +645,85 @@ def egg_tray(m):
     # tray: base, straw padding, front lip, end boards
     m.box((x0, fl - 0.35, NB_Z0 - 0.05), (x1, fl - 0.04, NB_Z1 + 0.05), tw, skip=())
     m.box((x0, fl - 0.04, NB_Z0 + 0.1), (x1 - 0.2, fl, NB_Z1 - 0.1), {"up": straw("#d6b458"), "all": straw("#c9a648")}, skip=("down",), hd=2)
-    m.box((x1 - 0.2, fl - 0.04, NB_Z0 - 0.05), (x1, fl + 0.4, NB_Z1 + 0.05), tw, skip=("down",))
+    # a low lip, so most of each egg shows over it
+    m.box((x1 - 0.2, fl - 0.04, NB_Z0 - 0.05), (x1, fl + TRAY_LIP, NB_Z1 + 0.05), tw, skip=("down",))
     for z0_, z1_ in ((NB_Z0 - 0.05, NB_Z0 + 0.1), (NB_Z1 - 0.1, NB_Z1 + 0.05)):
-        m.box((x0, fl - 0.04, z0_), (x1 - 0.2, fl + 0.4, z1_), tw, skip=("down",))
+        m.box((x0, fl - 0.04, z0_), (x1 - 0.2, fl + TRAY_LIP, z1_), tw, skip=("down",))
     # iron brackets under it, back to the wall
     for zz in (NB_Z0 + 0.9, NB_Z1 - 0.9):
         m.box((X1 + NB_D - 0.1, fl - 0.45, zz - 0.1), (x1 - 0.25, fl - 0.35, zz + 0.1), IRON, skip=())
         m.box((X1 + NB_D + 0.12, fl - 1.5, zz - 0.1), (X1 + NB_D + 0.24, fl - 0.35, zz + 0.1), IRON, rot=("z", -45.0, (X1 + NB_D + 0.18, fl - 0.4, zz)), skip=())
 
 
-EGG_SHADES = ["#c98f5c", "#b97c4b", "#d8a675", "#c48552", "#ad7246", "#cf9a66", "#be8350", "#d3a26e", "#b4784a"]
+EGG_SHADES = ["#ece7dc", "#f0ece3", "#e8e2d5", "#eeeae1", "#e9e4d8", "#f1eee6", "#e6dfd1", "#edeae2"]
+EGG_R = 0.26                  # widest radius of an egg standing on its broad end
+# Layers from the straw up, broad end down: (y0, y1, radius). The bottom sits a little in the straw.
+EGG_LAYERS = ((-0.02, 0.16, 0.225), (0.15, 0.40, EGG_R), (0.38, 0.52, 0.228), (0.50, 0.62, 0.17), (0.60, 0.70, 0.095))
 
 
 def egg_spots():
-    """Where eggs 1..9 come to rest in the tray: one out of each nest in turn (middle, left, right), against the lip first."""
-    order = []
-    for k, dz in enumerate((0.0, -0.86, 0.86)):
-        for zc in (NESTS[1], NESTS[0], NESTS[2]):
-            order.append((TRAY_X1 - 0.53 - (0.0, 0.12, 0.05)[k], zc + dz))
-    return order
+    """Where eggs 1..15 stand (x, z, size): they roll out under the three nests (middle, left, right) and settle against
+    the tray's front lip first, eight along it, then seven in a second row set between those."""
+    lip = TRAY_X1 - 0.2
+    front_x = lip - 0.03 - EGG_R
+    back_x = front_x - 2 * EGG_R - 0.06
+    p = 1.04
+    front = (0.5, -2.5, 2.5, -0.5, -3.5, 3.5, -1.5, 1.5)
+    back = (0.0, -3.0, 3.0, -1.0, 1.0, -2.0, 2.0)
+    r = random.Random(3307)
+    out = []
+    for x, row in ((front_x, front), (back_x, back)):
+        for k in row:
+            out.append((x + r.uniform(-0.03, 0.02), k * p + r.uniform(-0.06, 0.06), r.uniform(0.93, 1.03)))
+    return out
 
 
 def shell(col, seed):
+    """White shell: soft light from above, a brighter crown, no hard box edges, a few faint chalky flecks."""
+    c = rgb(col)
+
     def f(ctx):
-        img = paint(col, noise=5, grad=0.18)(ctx)
+        r = random.Random(f"egg{seed}{ctx.face}{ctx.pw}x{ctx.ph}")
+        img = Image.new("RGBA", (ctx.pw, ctx.ph))
         px = img.load()
-        r = random.Random(seed * 101 + ctx.pw * 13 + ctx.ph * 7)
-        for _ in range(max(1, ctx.pw * ctx.ph // 9)):
-            sx, sy = r.randrange(ctx.pw), r.randrange(ctx.ph)
-            c = px[sx, sy]
-            px[sx, sy] = (int(c[0] * 0.8), int(c[1] * 0.75), int(c[2] * 0.72), 255)
+        for y in range(ctx.ph):
+            for x in range(ctx.pw):
+                if ctx.face == "up":
+                    d = math.hypot((x + 0.5) / ctx.pw - 0.5, (y + 0.5) / ctx.ph - 0.5)
+                    k = 1.03 + 0.06 * max(0.0, 1 - 2.2 * d)
+                else:
+                    k = 1.0 + 0.05 * (1 - 2 * (y + 0.5) / ctx.ph)
+                n = r.uniform(-2.5, 2.5)
+                if r.random() < 0.05:
+                    k *= 0.95
+                px[x, y] = (clamp(c[0] * k + n), clamp(c[1] * k + n), clamp(c[2] * k * 0.995 + n), 255)
         return img
+
     return f
 
 
-def egg(m, x, y, z, col, seed, tilt=None):
-    """A brown egg lying on its side (long axis along z, broad end to +z), from stacked boxes."""
+def egg(m, x, y, z, col, seed, size=1.0):
+    """A white egg standing on its broad end: octagonal layers that swell to EGG_R low down and taper to a small cap."""
     sh = shell(col, seed)
-    rot = ("y", tilt, (x, y, z)) if tilt else None
-    m.box((x - 0.32, y, z - 0.26), (x + 0.32, y + 0.6, z + 0.22), sh, rot=rot, skip=("down",))
-    m.box((x - 0.25, y + 0.05, z + 0.22), (x + 0.25, y + 0.55, z + 0.38), sh, rot=rot, skip=("down",))
-    m.box((x - 0.23, y + 0.07, z - 0.38), (x + 0.23, y + 0.52, z - 0.26), sh, rot=rot, skip=("down",))
-    m.box((x - 0.12, y + 0.17, z - 0.45), (x + 0.12, y + 0.42, z - 0.38), sh, rot=rot, skip=("down",))
-    m.box((x - 0.22, y + 0.6, z - 0.18), (x + 0.22, y + 0.66, z + 0.16), sh, rot=rot, skip=("down",))
+    for y0, y1, r in EGG_LAYERS:
+        y0, y1, r = y + y0 * size, y + y1 * size, r * size
+        if r > 0.19:
+            k = 0.4142 * r
+            boxes = ((r, k, 0), (k, r, 0), (r, k, 45), (k, r, 45))
+        elif r > 0.12:
+            boxes = ((r, 0.62 * r, 0), (0.62 * r, r, 0))
+        else:
+            boxes = ((0.85 * r, 0.85 * r, 0),)
+        for i, (ax, bz, rot) in enumerate(boxes):
+            e = 0.01 * i
+            m.box((x - ax, y0 + e, z - bz), (x + ax, y1 - e, z + bz), sh, rot=("y", rot, (x, y, z)) if rot else None,
+                  skip=("down",), hd=4)
 
 
 def eggs(n):
     m = M(f"part_coop_eggs_{n}", 9390 + n)
-    for i, (x, z) in enumerate(egg_spots()[:n]):
-        egg(m, x, TRAY_FLOOR, z, EGG_SHADES[i], i, tilt=22.5 if i in (4, 7) else None)
+    for i, (x, z, size) in enumerate(egg_spots()[:n]):
+        egg(m, x, TRAY_FLOOR, z, EGG_SHADES[i % len(EGG_SHADES)], i, size)
     return m
 
 
@@ -925,7 +957,7 @@ def yard(state="normal"):
 def all_models():
     house = coop()
     return ([house, coop("on"), coop("broken"), yard(), yard("broken"), popdoor(), gate(), vane()]
-            + [eggs(n) for n in range(1, 10)] + [feed(k) for k in range(1, 5)])
+            + [eggs(n) for n in range(1, 16)] + [feed(k) for k in range(1, 5)])
 
 
 def main():
