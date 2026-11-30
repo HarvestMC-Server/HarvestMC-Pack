@@ -15,6 +15,9 @@ Models (all in the coop's model space: origin = centre of the hen house footprin
   part_coop_popdoor sliding pop door (SLIDE part, offset 0: it slides up by POP_SLIDE in the day)
   part_coop_gate    yard gate (SWING part, hinge at its origin)
   part_coop_vane    rooster of the weathervane (VANE part, axis at its origin)
+  part_coop_eggs_N  N = 1..9 brown eggs in the roll-away tray under the nest boxes (the Core shows the eggs waiting)
+  part_coop_feed_N  N = 1..4 grain in the yard trough, a quarter full to heaped (the Core shows how much feed is left;
+                    drawn round the yard origin like coop_yard)
 
 The chickens' path (Core buildings.yml coop ramp-path) follows RAMP below: yard foot, ramp bottom, ramp top, pop door,
 inside. Keep both in step when the ramp moves.
@@ -63,6 +66,17 @@ GATE = (-4.0, 0.0)          # gate posts (x): the gate block of the front fence
 
 # The way in, for buildings.yml ramp-path (x, y, z): yard foot, ramp bottom, ramp top, pop door, inside.
 RAMP = [(PX, 0.0, ZB - 2.4), (PX, 0.0, ZB), (PX, FL, ZT), (PX, FL, Z0 - 0.3), (PX, FL, Z0 + TUN + 1.8)]
+
+# Nest boxes on the east end: depth, bottom, top of the outer wall, the three nests' z span; the lid hinges at NB_TOP.
+NB_D = 2.0
+NB_LO, NB_HI = FL + 0.9, FL + 4.4
+NB_Z0, NB_Z1 = -4.4, 4.4
+NB_TOP = NB_HI + NB_D * math.tan(math.radians(22.5))
+NESTS = (-2.95, 0.0, 2.95)          # nest centres (z), between the dividers at z = -1.5 and 1.5
+TRAY_X0, TRAY_X1 = X1 + NB_D + 0.12, X1 + NB_D + 1.55   # roll-away egg tray along the front of the nest boxes
+TRAY_FLOOR = NB_LO - 0.05
+TROUGH = (-6.2, -12.0)              # yard feed trough centre (x, z)
+TROUGH_LEVELS = (0.0, 0.62, 0.84, 1.06, 1.24)   # grain surface for part_coop_feed_1..4 (trough floor 0.45, rim 1.3)
 
 RED_C = "#a3402e"
 ROOF_C = "#4f4b52"
@@ -479,23 +493,10 @@ def coop(state="normal"):
     win(m, "w", -3.6, FL + 5.3, X0, 1.8, 2.2, False, TRIM, None) if False else None
 
     # --- east end: nest boxes with a hinged lid, EGGS sign ---------------------------------------
-    nb_d = 2.0
-    nb_lo, nb_hi = FL + 0.9, FL + 4.4
-    nb_z0, nb_z1 = -4.4, 4.4
-    rise = nb_d * math.tan(math.radians(22.5))
-    nb_top = nb_hi + rise
-
-    def nb_keep(face, u, v, w, h):
-        hb = h - v
-        if face == "east":
-            return hb <= (nb_hi - nb_lo)
-        if face == "north":
-            xo = w - u
-        elif face == "south":
-            xo = u
-        else:
-            return True
-        return hb <= (nb_top - nb_lo) - xo * math.tan(math.radians(22.5)) + 0.05
+    nb_d = NB_D
+    nb_lo, nb_hi = NB_LO, NB_HI
+    nb_z0, nb_z1 = NB_Z0, NB_Z1
+    nb_top = NB_TOP
 
     nbm = P(bnb(RED_C, 1.4), ov_mask(nb_keep))
     m.box((X1, nb_lo, nb_z0), (X1 + nb_d, nb_top, nb_z1), {"north": nbm, "south": nbm, "east": nbm, "all": red}, skip=("up", "west"))
@@ -507,7 +508,8 @@ def coop(state="normal"):
         m.box((X1 - 0.1, nb_top, nb_z0 - 0.3), (X1 + nb_d + 0.7, nb_top + 0.4, nb_z1 + 0.3), lid, rot=("z", 22.5, (X1, nb_top, 0)), skip=())
         for zz in (nb_z0 + 1.2, 0.0, nb_z1 - 1.2):
             m.box((X1 - 0.3, nb_top + 0.38, zz - 0.22), (X1 + 1.4, nb_top + 0.55, zz + 0.22), IRON, rot=("z", 22.5, (X1, nb_top, 0)), skip=())
-        slab(m, "e", -1.9, 1.9, nb_lo + 0.9, nb_lo + 2.3, X1 + nb_d, 0.2, {"east": sign_board("EGGS"), "all": planks("#e9dfc7", 0.6)}, hd=4)
+        egg_tray(m)
+        slab(m, "e", -1.9, 1.9, nb_lo + 1.5, nb_lo + 2.9, X1 + nb_d, 0.2, {"east": sign_board("EGGS"), "all": planks("#e9dfc7", 0.6)}, hd=4)
     else:
         m.box((X1 + 0.4, 0, -2.0), (X1 + 2.8 + 0.7, 0.4, 6.8), lid, rot=("y", -22.5, (X1 + 1.8, 0, 2.4)), skip=())
         for k in range(3):
@@ -592,6 +594,102 @@ def coop(state="normal"):
 
 
 VANE_Y = 0.0
+
+
+def nb_keep(face, u, v, w, h):
+    """Mask for the nest box sides: the top edge slopes down 22.5 degrees from the wall (NB_TOP) to the front (NB_HI)."""
+    hb = h - v
+    if face == "east":
+        return hb <= (NB_HI - NB_LO)
+    if face == "north":
+        xo = w - u
+    elif face == "south":
+        xo = u
+    else:
+        return True
+    return hb <= (NB_TOP - NB_LO) - xo * math.tan(math.radians(22.5)) + 0.05
+
+
+def egg_tray(m):
+    """Roll-away tray: the nest floors tip forward, eggs roll out through a slot under each nest into a padded tray."""
+    x0, x1, fl = TRAY_X0, TRAY_X1, TRAY_FLOOR
+    tw = planks("#7a5230", 0.6)
+    # a dark slot along the bottom of each nest's front, with a felt flap half over it
+    for zc in NESTS:
+        m.box((X1 + NB_D, NB_LO + 0.02, zc - 1.2), (X1 + NB_D + 0.04, NB_LO + 0.62, zc + 1.2), paint("#1d1611", noise=2), skip=("down", "up", "north", "south", "west"))
+        m.box((X1 + NB_D + 0.04, NB_LO + 0.32, zc - 1.15), (X1 + NB_D + 0.08, NB_LO + 0.62, zc + 1.15), paint("#3b4a3e", noise=4), skip=("down", "west"))
+    # tray: base, straw padding, front lip, end boards
+    m.box((x0, fl - 0.35, NB_Z0 - 0.05), (x1, fl - 0.04, NB_Z1 + 0.05), tw, skip=())
+    m.box((x0, fl - 0.04, NB_Z0 + 0.1), (x1 - 0.2, fl, NB_Z1 - 0.1), {"up": straw("#d6b458"), "all": straw("#c9a648")}, skip=("down",), hd=2)
+    m.box((x1 - 0.2, fl - 0.04, NB_Z0 - 0.05), (x1, fl + 0.4, NB_Z1 + 0.05), tw, skip=("down",))
+    for z0_, z1_ in ((NB_Z0 - 0.05, NB_Z0 + 0.1), (NB_Z1 - 0.1, NB_Z1 + 0.05)):
+        m.box((x0, fl - 0.04, z0_), (x1 - 0.2, fl + 0.4, z1_), tw, skip=("down",))
+    # iron brackets under it, back to the wall
+    for zz in (NB_Z0 + 0.9, NB_Z1 - 0.9):
+        m.box((X1 + NB_D - 0.1, fl - 0.45, zz - 0.1), (x1 - 0.25, fl - 0.35, zz + 0.1), IRON, skip=())
+        m.box((X1 + NB_D + 0.12, fl - 1.5, zz - 0.1), (X1 + NB_D + 0.24, fl - 0.35, zz + 0.1), IRON, rot=("z", -45.0, (X1 + NB_D + 0.18, fl - 0.4, zz)), skip=())
+
+
+EGG_SHADES = ["#c98f5c", "#b97c4b", "#d8a675", "#c48552", "#ad7246", "#cf9a66", "#be8350", "#d3a26e", "#b4784a"]
+
+
+def egg_spots():
+    """Where eggs 1..9 come to rest in the tray: one out of each nest in turn (middle, left, right), against the lip first."""
+    order = []
+    for k, dz in enumerate((0.0, -0.86, 0.86)):
+        for zc in (NESTS[1], NESTS[0], NESTS[2]):
+            order.append((TRAY_X1 - 0.53 - (0.0, 0.12, 0.05)[k], zc + dz))
+    return order
+
+
+def shell(col, seed):
+    def f(ctx):
+        img = paint(col, noise=5, grad=0.18)(ctx)
+        px = img.load()
+        r = random.Random(seed * 101 + ctx.pw * 13 + ctx.ph * 7)
+        for _ in range(max(1, ctx.pw * ctx.ph // 9)):
+            sx, sy = r.randrange(ctx.pw), r.randrange(ctx.ph)
+            c = px[sx, sy]
+            px[sx, sy] = (int(c[0] * 0.8), int(c[1] * 0.75), int(c[2] * 0.72), 255)
+        return img
+    return f
+
+
+def egg(m, x, y, z, col, seed, tilt=None):
+    """A brown egg lying on its side (long axis along z, broad end to +z), from stacked boxes."""
+    sh = shell(col, seed)
+    rot = ("y", tilt, (x, y, z)) if tilt else None
+    m.box((x - 0.32, y, z - 0.26), (x + 0.32, y + 0.6, z + 0.22), sh, rot=rot, skip=("down",))
+    m.box((x - 0.25, y + 0.05, z + 0.22), (x + 0.25, y + 0.55, z + 0.38), sh, rot=rot, skip=("down",))
+    m.box((x - 0.23, y + 0.07, z - 0.38), (x + 0.23, y + 0.52, z - 0.26), sh, rot=rot, skip=("down",))
+    m.box((x - 0.12, y + 0.17, z - 0.45), (x + 0.12, y + 0.42, z - 0.38), sh, rot=rot, skip=("down",))
+    m.box((x - 0.22, y + 0.6, z - 0.18), (x + 0.22, y + 0.66, z + 0.16), sh, rot=rot, skip=("down",))
+
+
+def eggs(n):
+    m = M(f"part_coop_eggs_{n}", 9390 + n)
+    for i, (x, z) in enumerate(egg_spots()[:n]):
+        egg(m, x, TRAY_FLOOR, z, EGG_SHADES[i], i, tilt=22.5 if i in (4, 7) else None)
+    return m
+
+
+def feed(k):
+    """Grain in the yard trough, k = 1 (a quarter) .. 4 (heaped); drawn round the yard origin like coop_yard."""
+    m = Shift(f"part_coop_feed_{k}", 9400 + k, 0.0, 0.0, YARD_Z)
+    tx, tz = TROUGH
+    top = TROUGH_LEVELS[k]
+    g = {"up": grain(), "all": grain("#c9a23e")}
+    m.box((tx - 2.35, 0.45, tz - 0.55), (tx + 2.35, top, tz + 0.55), g, skip=("down",), hd=2)
+    if k == 4:
+        m.box((tx - 1.7, top, tz - 0.4), (tx + 1.7, top + 0.14, tz + 0.4), g, skip=("down",), hd=2)
+        m.box((tx - 0.9, top + 0.14, tz - 0.25), (tx + 0.9, top + 0.24, tz + 0.25), g, skip=("down",), hd=2)
+    if k >= 3:
+        r = random.Random(41 + k)
+        for _ in range(4 + 2 * k):
+            x = tx + r.uniform(-2.5, 2.5)
+            z = tz + r.choice((-1, 1)) * r.uniform(0.6, 0.75)
+            m.box((x - 0.1, 1.3, z - 0.08), (x + 0.1, 1.36, z + 0.08), paint("#e0b84a", noise=8), skip=("down",))
+    return m
 
 
 def popdoor():
@@ -725,10 +823,15 @@ def yard(state="normal"):
         m.box((wx - 1.4, 0.1, wz - 3.6), (wx + 1.4, 2.0, wz - 1.4), galv, rot=("x", 45, (wx, 1.0, wz - 2.5)), skip=())
         m.box((wx - 2.0, 0.1, wz - 1.5), (wx + 2.2, 0.16, wz + 1.0), paint("#4f86b0", noise=5, grad=0.2), skip=("down",))
 
-    # feed trough with grain and an anti-roost roller, grain spilled around it
-    tx, tz = -6.2, -12.0
+    # feed trough (empty: part_coop_feed_N fills it) with an anti-roost roller, grain spilled around it
+    tx, tz = TROUGH
     if not broken:
-        m.box((tx - 2.6, 0.1, tz - 0.8), (tx + 2.6, 1.3, tz + 0.8), {"up": grain(), "all": planks("#8a6038", 0.8)}, skip=("down",))
+        tw = planks("#8a6038", 0.8)
+        m.box((tx - 2.6, 0.1, tz - 0.8), (tx + 2.6, 0.45, tz + 0.8), {"up": planks("#4a3220", 0.8), "all": tw}, skip=("down",))
+        for z0_, z1_ in ((tz - 0.8, tz - 0.55), (tz + 0.55, tz + 0.8)):
+            m.box((tx - 2.6, 0.45, z0_), (tx + 2.6, 1.3, z1_), tw, skip=("down",))
+        for x0_, x1_ in ((tx - 2.6, tx - 2.35), (tx + 2.35, tx + 2.6)):
+            m.box((x0_, 0.45, tz - 0.55), (x1_, 1.3, tz + 0.55), tw, skip=("down",))
         for sx in (-1, 1):
             m.box((tx + sx * 2.6 - 0.25, 0.1, tz - 1.0), (tx + sx * 2.6 + 0.25, 2.4, tz + 1.0), WOOD_D, skip=("down",))
         cyl_x(m, tx, 2.0, tz, 0.28, 5.2, {"all": planks("#c9a06a", 0.4)})
@@ -799,7 +902,8 @@ def yard(state="normal"):
 
 def all_models():
     house = coop()
-    return [house, coop("on"), coop("broken"), yard(), yard("broken"), popdoor(), gate(), vane()]
+    return ([house, coop("on"), coop("broken"), yard(), yard("broken"), popdoor(), gate(), vane()]
+            + [eggs(n) for n in range(1, 10)] + [feed(k) for k in range(1, 5)])
 
 
 def main():
@@ -813,7 +917,8 @@ def main():
             continue
         F.emit(B, assets, m, written)
     info = {"ramp_path": [list(map(lambda v: round(v, 2), p)) for p in RAMP], "vane_y": round(VANE_Y, 2), "pop_slide": round(POP_SLIDE, 2),
-            "gate_hinge": [round(GATE[0] + 0.45, 2), 0, FZ], "yard_z": YARD_Z}
+            "gate_hinge": [round(GATE[0] + 0.45, 2), 0, FZ], "yard_z": YARD_Z, "egg_tray": [round((TRAY_X0 + TRAY_X1) / 2, 3), round(TRAY_FLOOR, 3), 0],
+            "trough": list(TROUGH)}
     print(json.dumps(info))
     print("files", len(written))
 
