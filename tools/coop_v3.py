@@ -75,6 +75,8 @@ NB_TOP = NB_HI + NB_D * math.tan(math.radians(22.5))
 NESTS = (-2.95, 0.0, 2.95)          # nest centres (z), between the dividers at z = -1.5 and 1.5
 TRAY_X0, TRAY_X1 = X1 + NB_D + 0.12, X1 + NB_D + 1.55   # roll-away egg tray along the front of the nest boxes
 TRAY_FLOOR = NB_LO - 0.05
+SIGN_Y0, SIGN_Y1 = NB_LO + 2.3, NB_HI - 0.1          # EGGS sign on the nest box front
+TALLY_Y0, TALLY_Y1, TALLY_T = NB_LO + 0.8, NB_LO + 2.15, 0.16   # slate the Core writes the egg count on
 TROUGH = (-6.2, -12.0)              # yard feed trough centre (x, z)
 TROUGH_LEVELS = (0.0, 0.62, 0.84, 1.06, 1.24)   # grain surface for part_coop_feed_1..4 (trough floor 0.45, rim 1.3)
 
@@ -240,6 +242,21 @@ def orect(color, fx, fy, fw, fh):
 
 def sign_board(text):
     return P(planks("#e9dfc7", 0.6, False, 0.85, 0.04), ov_frame("#6b4a2a", 0.25), ov_text(text, "#7a2a20"))
+
+
+def slate_board():
+    """Dark slate in a thin wooden frame, a little chalk dust towards the bottom; blank for the Core's number."""
+    def dust(img, ctx):
+        r = random.Random(613)
+        px = img.load()
+        for _ in range(max(4, ctx.pw * ctx.ph // 90)):
+            x = r.randrange(ctx.pw)
+            y = int(ctx.ph * (0.55 + 0.45 * r.random() ** 0.6)) - 1
+            y = max(0, min(ctx.ph - 1, y))
+            c = px[x, y]
+            px[x, y] = (min(255, c[0] + 26), min(255, c[1] + 28), min(255, c[2] + 28), 255)
+
+    return P(paint("#2b3134", noise=3, grad=0.12), dust, ov_frame("#6b4a2a", 0.22))
 
 
 def lantern_glass(lit):
@@ -509,7 +526,12 @@ def coop(state="normal"):
         for zz in (nb_z0 + 1.2, 0.0, nb_z1 - 1.2):
             m.box((X1 - 0.3, nb_top + 0.38, zz - 0.22), (X1 + 1.4, nb_top + 0.55, zz + 0.22), IRON, rot=("z", 22.5, (X1, nb_top, 0)), skip=())
         egg_tray(m)
-        slab(m, "e", -1.9, 1.9, nb_lo + 1.5, nb_lo + 2.9, X1 + nb_d, 0.2, {"east": sign_board("EGGS"), "all": planks("#e9dfc7", 0.6)}, hd=4)
+        # EGGS sign with a slate tally board under it; the Core writes the eggs waiting in green on the slate
+        # (buildings.yml coop counters.eggs, flat on TALLY facing +x).
+        slab(m, "e", -1.9, 1.9, SIGN_Y0, SIGN_Y1, X1 + nb_d, 0.2, {"east": sign_board("EGGS"), "all": planks("#e9dfc7", 0.6)}, hd=4)
+        slab(m, "e", -1.75, 1.75, TALLY_Y0, TALLY_Y1, X1 + nb_d, TALLY_T, {"east": slate_board(), "all": planks("#6b4a2a", 0.7)}, hd=4)
+        for zz in (-1.0, 1.0):
+            m.box((X1 + nb_d, TALLY_Y1 - 0.05, zz - 0.08), (X1 + nb_d + TALLY_T + 0.06, SIGN_Y0 + 0.05, zz + 0.08), IRON, skip=())
     else:
         m.box((X1 + 0.4, 0, -2.0), (X1 + 2.8 + 0.7, 0.4, 6.8), lid, rot=("y", -22.5, (X1 + 1.8, 0, 2.4)), skip=())
         for k in range(3):
@@ -918,7 +940,8 @@ def main():
         F.emit(B, assets, m, written)
     info = {"ramp_path": [list(map(lambda v: round(v, 2), p)) for p in RAMP], "vane_y": round(VANE_Y, 2), "pop_slide": round(POP_SLIDE, 2),
             "gate_hinge": [round(GATE[0] + 0.45, 2), 0, FZ], "yard_z": YARD_Z, "egg_tray": [round((TRAY_X0 + TRAY_X1) / 2, 3), round(TRAY_FLOOR, 3), 0],
-            "trough": list(TROUGH)}
+            "trough": list(TROUGH),
+            "tally_face": [round(X1 + NB_D + TALLY_T, 3), round((TALLY_Y0 + TALLY_Y1) / 2, 3), 0]}
     print(json.dumps(info))
     print("files", len(written))
 
