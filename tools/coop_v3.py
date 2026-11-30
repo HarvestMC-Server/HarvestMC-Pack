@@ -657,8 +657,28 @@ def egg_tray(m):
 
 EGG_SHADES = ["#ece7dc", "#f0ece3", "#e8e2d5", "#eeeae1", "#e9e4d8", "#f1eee6", "#e6dfd1", "#edeae2"]
 EGG_R = 0.26                  # widest radius of an egg standing on its broad end
-# Layers from the straw up, broad end down: (y0, y1, radius). The bottom sits a little in the straw.
-EGG_LAYERS = ((-0.02, 0.16, 0.225), (0.15, 0.40, EGG_R), (0.38, 0.52, 0.228), (0.50, 0.62, 0.17), (0.60, 0.70, 0.095))
+EGG_LOW, EGG_HIGH = 0.30, 0.43   # its widest point is EGG_LOW above the bottom; the tip EGG_HIGH above that
+# Bands round the egg's outline in degrees (-90 bottom, 0 widest, 90 tip): equal 15 degree steps, so the layers are
+# thin where the shell curves most and the steps between them stay small; the bottom band sits hidden in the straw.
+EGG_BANDS = ((-90, -60), (-60, -45), (-45, -30), (-30, -15), (-15, 15), (15, 30), (30, 45), (45, 60), (60, 75), (75, 90))
+
+
+def egg_layers():
+    """(y0, y1, radius, shade) from the straw up: half an ellipse EGG_LOW tall below the widest point and a longer one
+    EGG_HIGH tall above it (the narrow end). shade runs from a little darker low down to lighter near the tip."""
+    def y_at(deg):
+        return EGG_LOW + (EGG_LOW if deg < 0 else EGG_HIGH) * math.sin(math.radians(deg))
+    out = []
+    top = EGG_LOW + EGG_HIGH
+    for d0, d1 in EGG_BANDS:
+        if d0 == -90:
+            r = EGG_R * math.cos(math.radians(d1)) * 0.95
+        else:
+            mid = 0.0 if d0 < 0 < d1 else (d0 + d1) / 2
+            r = EGG_R * math.cos(math.radians(mid))
+        y0, y1 = y_at(d0) - (0.02 if d0 == -90 else 0.0), y_at(d1) + (0.005 if d1 == 90 else 0.0)
+        out.append((y0, y1, r, 0.92 + 0.12 * ((y0 + y1) / 2 / top)))
+    return out
 
 
 def egg_spots():
@@ -678,24 +698,28 @@ def egg_spots():
     return out
 
 
-def shell(col, seed):
-    """White shell: soft light from above, a brighter crown, no hard box edges, a few faint chalky flecks."""
+def shell(col, seed, shade=1.0):
+    """White shell: soft light from above, a brighter crown, no hard box edges, a few faint chalky flecks. shade dims
+    the lower layers a little and lifts the upper ones, so the egg reads round under Minecraft's flat face light."""
     c = rgb(col)
 
     def f(ctx):
-        r = random.Random(f"egg{seed}{ctx.face}{ctx.pw}x{ctx.ph}")
+        r = random.Random(f"egg{seed}{ctx.face}{ctx.pw}x{ctx.ph}{shade:.3f}")
         img = Image.new("RGBA", (ctx.pw, ctx.ph))
         px = img.load()
         for y in range(ctx.ph):
             for x in range(ctx.pw):
                 if ctx.face == "up":
                     d = math.hypot((x + 0.5) / ctx.pw - 0.5, (y + 0.5) / ctx.ph - 0.5)
-                    k = 1.03 + 0.06 * max(0.0, 1 - 2.2 * d)
+                    k = 1.02 + 0.05 * max(0.0, 1 - 2.2 * d)
+                elif ctx.face == "down":
+                    k = 0.9
                 else:
-                    k = 1.0 + 0.05 * (1 - 2 * (y + 0.5) / ctx.ph)
-                n = r.uniform(-2.5, 2.5)
-                if r.random() < 0.05:
-                    k *= 0.95
+                    k = 1.0 + 0.03 * (1 - 2 * (y + 0.5) / ctx.ph)
+                k *= shade
+                n = r.uniform(-2.0, 2.0)
+                if r.random() < 0.04:
+                    k *= 0.96
                 px[x, y] = (clamp(c[0] * k + n), clamp(c[1] * k + n), clamp(c[2] * k * 0.995 + n), 255)
         return img
 
@@ -703,21 +727,23 @@ def shell(col, seed):
 
 
 def egg(m, x, y, z, col, seed, size=1.0):
-    """A white egg standing on its broad end: octagonal layers that swell to EGG_R low down and taper to a small cap."""
-    sh = shell(col, seed)
-    for y0, y1, r in EGG_LAYERS:
+    """A white egg standing on its broad end, from thin octagonal layers that follow a smooth egg outline (egg_layers):
+    round at the bottom, swelling to EGG_R low down, tapering to a small cap. A layer wider than the one under it keeps
+    its underside, so the egg looks whole from low down too."""
+    layers = egg_layers()
+    for j, (y0, y1, r, shade) in enumerate(layers):
+        sh = shell(col, seed, shade)
         y0, y1, r = y + y0 * size, y + y1 * size, r * size
-        if r > 0.19:
+        wider = j > 0 and r > layers[j - 1][2] * size
+        if r > 0.07:
             k = 0.4142 * r
             boxes = ((r, k, 0), (k, r, 0), (r, k, 45), (k, r, 45))
-        elif r > 0.12:
-            boxes = ((r, 0.62 * r, 0), (0.62 * r, r, 0))
         else:
             boxes = ((0.85 * r, 0.85 * r, 0),)
         for i, (ax, bz, rot) in enumerate(boxes):
-            e = 0.01 * i
+            e = 0.003 * i
             m.box((x - ax, y0 + e, z - bz), (x + ax, y1 - e, z + bz), sh, rot=("y", rot, (x, y, z)) if rot else None,
-                  skip=("down",), hd=4)
+                  skip=() if wider else ("down",), hd=4)
 
 
 def eggs(n):
