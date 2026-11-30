@@ -6,7 +6,7 @@
       "height": 36,
       "ascent": 7,
       "chars": [
-        "\ue100"
+        "\ue110\ue111\ue112\ue113"
       ]
     },
     {
@@ -15,34 +15,7 @@
       "height": 48,
       "ascent": 9,
       "chars": [
-        "\ue101"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "harvestmc:font/logo.png",
-      "height": 64,
-      "ascent": 9,
-      "chars": [
-        "\ue102"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "harvestmc:font/logo.png",
-      "height": 80,
-      "ascent": 9,
-      "chars": [
-        "\ue103"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "harvestmc:font/logo.png",
-      "height": 96,
-      "ascent": 9,
-      "chars": [
-        "\ue104"
+        "\ue114\ue115\ue116\ue117"
       ]
     },
     {
@@ -51,8 +24,41 @@
       "height": 60,
       "ascent": 9,
       "chars": [
-        "\ue105"
+        "\ue118\ue119\ue11a\ue11b"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 64,
+      "ascent": 9,
+      "chars": [
+        "\ue11c\ue11d\ue11e\ue11f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 80,
+      "ascent": 9,
+      "chars": [
+        "\ue120\ue121\ue122\ue123"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 96,
+      "ascent": 9,
+      "chars": [
+        "\ue124\ue125\ue126\ue127"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\ue1ff": -1
+      }
     }
   ]
 }
