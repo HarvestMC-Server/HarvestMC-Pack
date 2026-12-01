@@ -19,6 +19,12 @@ Models (all in the coop's model space: origin = centre of the hen house footprin
                     15 is a level 1 coop's output-cap)
   part_coop_feed_N  N = 1..4 grain in the yard trough, a quarter full to heaped (the Core shows how much feed is left;
                     drawn round the yard origin like coop_yard)
+  part_coop_chute   level 2: a wooden egg chute from the end of the tray down the east fence and along the front to a
+                    wicker basket just east of the gate (Core spot basket at BASKET); drawn round the yard origin
+  part_coop_basket_eggs_N  N = 1..10 eggs in that basket, a few to a heap (the Core shows how full the tray is); drawn
+                    round the yard origin
+  part_coop_hopper  level 3: the seed hopper on legs over the trough's east end that tops it up from the silo
+                    (drawn round the yard origin like coop_yard)
 
 The chickens' path (Core buildings.yml coop ramp-path) follows RAMP below: yard foot, ramp bottom, ramp top, pop door,
 inside. Keep both in step when the ramp moves.
@@ -80,6 +86,17 @@ TRAY_LIP = 0.2                # how far the tray lip stands above the straw
 SIGN_Y0, SIGN_Y1 = NB_LO + 2.3, NB_HI - 0.1          # EGGS sign on the nest box front
 TALLY_Y0, TALLY_Y1, TALLY_T = NB_LO + 0.8, NB_LO + 2.15, 0.16   # slate the Core writes the egg count on
 TROUGH = (-6.2, -12.0)              # yard feed trough centre (x, z)
+# Level 2 egg chute: down the east side (x = CHUTE_X) from the tray's south end, round the front corner at
+# z = CHUTE_Z and west along the front to the basket by the gate. Floor heights at the start, the corner and the end.
+CHUTE_X, CHUTE_Z = 12.6, -31.8
+CHUTE_Y = (TRAY_FLOOR - 0.35, 2.45, 1.95)
+CHUTE_END_X = 3.1
+BASKET = (1.9, -31.8)               # basket centre (x, z): the Core's basket spot
+BASKET_H = 1.5                      # rim height; the straw lining inside is at BASKET_IN
+BASKET_IN = 0.5
+# Level 3 seed hopper over the trough's east end (box x, z, bottom and top), its spout over the trough at HOPPER_SPOUT.
+HOPPER_X, HOPPER_Z, HOPPER_Y = (-4.4, -2.0), (-13.1, -10.9), (2.7, 5.0)
+HOPPER_SPOUT = -4.1
 TROUGH_LEVELS = (0.0, 0.62, 0.84, 1.06, 1.24)   # grain surface for part_coop_feed_1..4 (trough floor 0.45, rim 1.3)
 
 RED_C = "#a3402e"
@@ -772,6 +789,155 @@ def feed(k):
     return m
 
 
+def wicker(color="#c8995a"):
+    """Basket weave: short over-under strands in two tans with dark gaps."""
+    def f(ctx):
+        img = Image.new("RGBA", (ctx.pw, ctx.ph))
+        px = img.load()
+        c = rgb(color)
+        cell = max(2, int(round(ctx.pw / max(1.0, ctx.w / 0.35))))
+        for y in range(ctx.ph):
+            for x in range(ctx.pw):
+                bx, by = x // cell, y // cell
+                over = (bx + by) % 2 == 0
+                u = (x % cell) / cell if over else (y % cell) / cell
+                k = 0.82 + 0.3 * math.sin(math.pi * u) + ctx.rng.uniform(-0.05, 0.05)
+                if not over:
+                    k *= 0.88
+                if (x % cell == 0 and not over) or (y % cell == 0 and over):
+                    k *= 0.6
+                px[x, y] = (clamp(c[0] * k), clamp(c[1] * k), clamp(c[2] * k), 255)
+        return img
+
+    return f
+
+
+def chute():
+    """Level 2: the egg chute. Short level runs stepping down (a slope Minecraft models cannot rotate to), side
+    boards, posts underneath, then the wicker basket by the gate it drops the eggs into."""
+    m = Shift("part_coop_chute", 9420, 0.0, 0.0, YARD_Z)
+    board = planks("#8a6038", 0.8)
+    floor = planks("#a77a48", 0.6)
+    post = {"up": paint("#4e3420"), "all": POST_M}
+    x0, x1 = CHUTE_X - 0.65, CHUTE_X + 0.65
+    za, zc = NB_Z0 - 0.05, CHUTE_Z
+    ya, yc, ye = CHUTE_Y
+    # down the east side
+    n = 9
+    for i in range(n):
+        z_hi = za + (zc + 0.65 - za) * i / n
+        z_lo = za + (zc + 0.65 - za) * (i + 1) / n
+        y = ya + (yc - ya) * (i + 0.5) / n
+        m.box((x0, y - 0.2, z_lo), (x1, y, z_hi), {"up": floor, "all": board}, skip=())
+        for xs in ((x0, x0 + 0.15), (x1 - 0.15, x1)):
+            m.box((xs[0], y, z_lo), (xs[1], y + 0.55, z_hi), board, skip=("down",))
+    # the corner box, closed on the outside
+    m.box((x0, yc - 0.2, zc - 0.65), (x1, yc, zc + 0.65), {"up": floor, "all": board}, skip=())
+    m.box((x1 - 0.15, yc, zc - 0.65), (x1, yc + 0.55, zc + 0.65), board, skip=("down",))
+    m.box((x0, yc, zc - 0.65), (x1, yc + 0.55, zc - 0.5), board, skip=("down",))
+    # west along the front to the basket
+    n = 3
+    for i in range(n):
+        xa = x0 + (CHUTE_END_X - x0) * i / n
+        xb = x0 + (CHUTE_END_X - x0) * (i + 1) / n
+        y = yc + (ye - yc) * (i + 0.5) / n
+        m.box((xb, y - 0.2, zc - 0.65), (xa, y, zc + 0.65), {"up": floor, "all": board}, skip=())
+        for zs in ((zc - 0.65, zc - 0.5), (zc + 0.5, zc + 0.65)):
+            m.box((xb, y, zs[0]), (xa, y + 0.55, zs[1]), board, skip=("down",))
+    # posts under it, with a little cross bar on each
+    for (px_, pz, top) in ((CHUTE_X, -9.0, None), (CHUTE_X, -15.5, None), (CHUTE_X, -22.0, None), (CHUTE_X, -28.0, None),
+                           (CHUTE_X, zc, yc), (8.4, zc, None), (5.0, zc, None)):
+        if top is None:
+            if px_ == CHUTE_X:
+                t = (pz - za) / (zc + 0.65 - za)
+                top = ya + (yc - ya) * t
+            else:
+                t = (x0 - px_) / (x0 - CHUTE_END_X)
+                top = yc + (ye - yc) * t
+        m.box((px_ - 0.22, 0.0, pz - 0.22), (px_ + 0.22, top - 0.2, pz + 0.22), post, skip=("down",))
+    # the basket: wicker walls, a straw lining and a handle over it (along z, clear of the chute's end)
+    bx, bz = BASKET
+    wk = wicker()
+    rim = wicker("#b5844a")
+    h = 1.2
+    m.box((bx - 1.2, 0.0, bz - 1.2), (bx + 1.2, BASKET_IN, bz + 1.2), {"up": straw("#d8b850"), "all": wk}, skip=("down",), hd=2)
+    for (a, b) in (((bx - 1.2, bz - 1.2), (bx + 1.2, bz - 1.0)), ((bx - 1.2, bz + 1.0), (bx + 1.2, bz + 1.2)),
+                   ((bx - 1.2, bz - 1.0), (bx - 1.0, bz + 1.0)), ((bx + 1.0, bz - 1.0), (bx + 1.2, bz + 1.0))):
+        m.box((a[0], BASKET_IN, a[1]), (b[0], BASKET_H, b[1]), wk, skip=("down",), hd=2)
+    for (a, b) in (((bx - 1.28, bz - 1.28), (bx + 1.28, bz - 1.05)), ((bx - 1.28, bz + 1.05), (bx + 1.28, bz + 1.28)),
+                   ((bx - 1.28, bz - 1.05), (bx - 1.05, bz + 1.05)), ((bx + 1.05, bz - 1.05), (bx + 1.28, bz + 1.05))):
+        m.box((a[0], BASKET_H - 0.05, a[1]), (b[0], BASKET_H + 0.15, b[1]), rim, skip=(), hd=2)
+    for zz in (bz - 1.15, bz + 1.0):
+        m.box((bx - 0.12, BASKET_H, zz), (bx + 0.12, BASKET_H + 1.3, zz + 0.15), rim, skip=("down",))
+    m.box((bx - 0.12, BASKET_H + 1.3, bz - 1.15), (bx + 0.12, BASKET_H + 1.48, bz + 1.15), rim, skip=())
+    return m
+
+
+def small_egg(m, x, y, z, col, seed, size=1.0):
+    """A plainer egg (three layers) for the basket, where up to 25 of them sit together."""
+    for j, (y0, y1, r, shade) in enumerate(((0.0, 0.16, 0.21, 0.94), (0.16, 0.42, 0.26, 1.0), (0.42, 0.62, 0.18, 1.05))):
+        sh = shell(col, seed, shade)
+        y0, y1, r = y + y0 * size, y + y1 * size, r * size
+        k = 0.4142 * r
+        for i, (ax, bz, rot) in enumerate(((r, k, 0), (k, r, 0))):
+            e = 0.003 * i
+            m.box((x - ax, y0 + e, z - bz), (x + ax, y1 - e, z + bz), sh, rot=("y", 22.5, (x, y, z)) if j == 1 else None,
+                  skip=("down",) if j else (), hd=4)
+
+
+def basket_spots():
+    """Where the basket's eggs sit, in the order they arrive: a 4 x 4 bed on the straw, then 9 on top between them."""
+    bx, bz = BASKET
+    r = random.Random(5150)
+    bed = [(bx - 0.75 + 0.5 * i, BASKET_IN, bz - 0.75 + 0.5 * j) for i in range(4) for j in range(4)]
+    r.shuffle(bed)
+    top = [(bx - 0.5 + 0.5 * i, BASKET_IN + 0.33, bz - 0.5 + 0.5 * j) for i in range(3) for j in range(3)]
+    r.shuffle(top)
+    return [(x + r.uniform(-0.04, 0.04), y, z + r.uniform(-0.04, 0.04), r.uniform(0.92, 1.02)) for (x, y, z) in bed + top]
+
+
+def basket_eggs(k):
+    """Eggs in the basket, k = 1 (a few) .. 10 (heaped): 25 * k / 10 of them."""
+    m = Shift(f"part_coop_basket_eggs_{k}", 9430 + k, 0.0, 0.0, YARD_Z)
+    spots = basket_spots()
+    for i, (x, y, z, size) in enumerate(spots[:round(len(spots) * k / 10)]):
+        small_egg(m, x, y, z, EGG_SHADES[i % len(EGG_SHADES)], 100 + i, size)
+    return m
+
+
+def hopper():
+    """Level 3: a seed hopper on four legs over the trough's east end, a spout down into the trough, a window that
+    shows the grain, a lid with a handle; drawn round the yard origin like coop_yard."""
+    m = Shift("part_coop_hopper", 9445, 0.0, 0.0, YARD_Z)
+    (x0, x1), (z0, z1), (y0, y1) = HOPPER_X, HOPPER_Z, HOPPER_Y
+    body = planks("#9a6a3e", 0.7)
+    frame = planks("#6e4a2c", 0.8)
+    legs = {"up": paint("#4e3420"), "all": POST_M}
+    for lx in (x0 + 0.15, x1 - 0.15):
+        for lz in (z0 + 0.1, z1 - 0.1):
+            m.box((lx - 0.15, 0.1, lz - 0.15), (lx + 0.15, y0, lz + 0.15), legs, skip=("down",))
+    # bottom tray, body, corner frames
+    m.box((x0, y0, z0), (x1, y0 + 0.25, z1), frame, skip=())
+    m.box((x0 + 0.1, y0 + 0.25, z0 + 0.1), (x1 - 0.1, y1, z1 - 0.1), body, skip=("down",))
+    for cx in (x0, x1 - 0.25):
+        for cz in (z0, z1 - 0.25):
+            m.box((cx, y0 + 0.25, cz), (cx + 0.25, y1, cz + 0.25), frame, skip=("down",))
+    # windows on the long sides, showing the grain inside
+    for zf, zb in ((z0 - 0.02, z0 + 0.1), (z1 - 0.1, z1 + 0.02)):
+        m.box((x0 + 0.5, y0 + 0.7, zf), (x1 - 0.5, y1 - 0.7, zb), {"north": grain(), "south": grain(), "all": grain()}, skip=("up", "down", "east", "west"), hd=2)
+        m.box((x0 + 0.4, y0 + 0.6, zf - 0.03), (x1 - 0.4, y0 + 0.7, zb + 0.03), frame, skip=())
+        m.box((x0 + 0.4, y1 - 0.7, zf - 0.03), (x1 - 0.4, y1 - 0.6, zb + 0.03), frame, skip=())
+    # lid with an overhang and a handle
+    m.box((x0 - 0.15, y1, z0 - 0.15), (x1 + 0.15, y1 + 0.25, z1 + 0.15), {"up": planks("#7a5230", 0.8), "all": frame}, skip=())
+    m.box(((x0 + x1) / 2 - 0.5, y1 + 0.25, (z0 + z1) / 2 - 0.1), ((x0 + x1) / 2 + 0.5, y1 + 0.45, (z0 + z1) / 2 + 0.1), IRON, skip=("down",))
+    # spout down into the trough, with a little grain falling out of it
+    s = HOPPER_SPOUT
+    tz = TROUGH[1]
+    m.box((s - 0.25, 1.45, tz - 0.25), (s + 0.25, y0, tz + 0.25), frame, skip=())
+    m.box((s - 0.15, 1.2, tz - 0.15), (s + 0.15, 1.45, tz + 0.15), grain(), skip=(), hd=2)
+    return m
+
+
 def popdoor():
     """Sliding pop door (drawn where it sits closed; the SLIDE part lifts it by POP_SLIDE)."""
     m = M("part_coop_popdoor", 9341)
@@ -983,7 +1149,8 @@ def yard(state="normal"):
 def all_models():
     house = coop()
     return ([house, coop("on"), coop("broken"), yard(), yard("broken"), popdoor(), gate(), vane()]
-            + [eggs(n) for n in range(1, 16)] + [feed(k) for k in range(1, 5)])
+            + [eggs(n) for n in range(1, 16)] + [feed(k) for k in range(1, 5)]
+            + [chute(), hopper()] + [basket_eggs(k) for k in range(1, 11)])
 
 
 def main():

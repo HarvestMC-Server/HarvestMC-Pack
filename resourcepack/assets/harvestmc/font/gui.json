@@ -1,0 +1,37 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue2f0": -12
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/coop_l1.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue201"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/coop_l2.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue202"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/coop_l3.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue203"
+      ]
+    }
+  ]
+}
