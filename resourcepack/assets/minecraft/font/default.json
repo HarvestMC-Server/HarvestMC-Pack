@@ -8,6 +8,21 @@
       "chars": [
         "\ue100\ue101\ue102\ue103\ue104\ue105"
       ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\ue3f1": -97
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/inventory_straps.png",
+      "ascent": -153,
+      "height": 26,
+      "chars": [
+        "\ue3f0"
+      ]
     }
   ]
 }
