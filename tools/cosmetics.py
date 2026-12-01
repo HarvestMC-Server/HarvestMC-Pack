@@ -211,7 +211,8 @@ ANCHORS = {
     "cow": dict(head=(21.0, -12.2, 6.4), neck=(14.2, -8.6, 7.8, 5.4, 2.8), bow=(0.0, 21.0, -11.6)),
     "pig": dict(head=(14.8, -9.2, 7.2), neck=(10.3, -7.1, 8.2, 2.8, 2.8), bow=(0.0, 14.9, -10.0)),
     "sheep": dict(head=(21.0, -10.4, 6.0), neck=(14.8, -8.2, 8.6, 3.6, 3.4), bow=(0.0, 21.2, -10.2)),
-    "chicken": dict(head=(16.4, -3.9, 4.0), neck=(10.6, -3.8, 5.6, 3.8, 1.6), bow=(2.3, 14.2, -3.9)),
+    # the rigged hen (hen_rig.py): hat on the crown behind the comb, scarf round the neck, bow beside the comb
+    "chicken": dict(head=(14.3, -5.0, 3.6), neck=(11.0, -4.1, 3.8, 3.0, 1.6, 22.5), bow=(2.2, 14.0, -3.8)),
 }
 
 
@@ -251,11 +252,15 @@ def acc_bow(an, a):
 
 
 def acc_scarf(an, a):
-    cy, cz, w, d, h = a["neck"]
+    # neck: centre y and z, width, depth, height, and optionally a forward lean (degrees) of the band for a
+    # slanted neck (the hen's); the loose end always hangs straight down
+    cy, cz, w, d, h = a["neck"][:5]
+    lean = a["neck"][5] if len(a["neck"]) > 5 else 0
     m = Model(f"acc_scarf_{an}", 304)
     st = P(paint("#c0392b", noise=3), ov_stripe("#f4f0e6", 0.2, 0.6, False), ov_stripe("#f4f0e6", 0.55, 0.6, False), ov_stripe("#f4f0e6", 0.9, 0.6, False))
     st2 = P(paint("#c0392b", noise=3), ov_stripe("#f4f0e6", 0.5, 0.8, True))
-    m.box((-w / 2, cy - h / 2, cz - d / 2), (w / 2, cy + h / 2, cz + d / 2), {"all": st, "up": st2}, skip=())
+    m.box((-w / 2, cy - h / 2, cz - d / 2), (w / 2, cy + h / 2, cz + d / 2), {"all": st, "up": st2},
+          rot=("x", lean, (0, cy, cz)) if lean else None, skip=())
     tail_h = h * 2.0
     m.box((w / 2 - 0.4, cy - h / 2 - tail_h, cz - d / 2 - 0.2), (w / 2 + 0.6, cy + h / 2 - 0.3, cz - d / 2 + 1.2), st, skip=())
     for i in range(3):
