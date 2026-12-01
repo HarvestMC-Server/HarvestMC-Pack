@@ -1,15 +1,17 @@
-"""Hen rig: a detailed rigged red hen, written as separate part models that the HarvestMC plugin animates live
-(livestock.types.chicken look CUSTOM). Same size as the real Minecraft chicken at scale 1.0, same part names and
-roles as the old livestock_chicken rig, so ChickenAnimator drives it.
+"""Hen rig: a friendly cartoon hen, written as separate part models that the HarvestMC plugin animates live
+(livestock.types.chicken look CUSTOM). Same size as the real Minecraft chicken at scale 1.0, same part names, roles
+and pivots as before, so ChickenAnimator drives it and the plugin's rig.json needs no change.
+
+The look is soft and simple on purpose (the realistic hen with staring orange eyes looked scary): a plump round
+body in warm russet with a cream chest, a big round head on a short neck, small shiny black bead eyes with a white
+sparkle, pink cheeks, a short rounded beak, a small three-bump comb, a little tail tuft, stubby yellow legs.
 
     livestock_chicken            the whole hen, unshifted, with a display block (far away / fallback model)
-    livestock_chicken__body      body, NOT shifted (rig "centered": false): rounded torso, breast, gold hackle cape
-                                 over the shoulders, saddle rising to the tail, buff fluff under the tail
-    livestock_chicken__head      neck (long gold hackles), head, beak, single serrated comb, wattles, bare red face
-                                 and earlobes, orange eyes; pivot = base of the neck
-    livestock_chicken__wing_l/_r folded wing: shoulder coverts, secondaries, black-tipped primaries; shoulder pivot
-    livestock_chicken__tail      black tail with a green sheen, raised fan of feathers, russet coverts; rump pivot
-    livestock_chicken__leg_l/_r  feathered thigh, yellow scaly shank, three toes forward and one back; hip pivot
+    livestock_chicken__body      body, NOT shifted (rig "centered": false)
+    livestock_chicken__head      neck, head, beak, comb, wattle, eyes, cheeks; pivot = base of the neck
+    livestock_chicken__wing_l/_r folded wing; shoulder pivot
+    livestock_chicken__tail      tail tuft; rump pivot
+    livestock_chicken__leg_l/_r  thigh fluff, leg, three toes forward and one back; hip pivot
 
 Standalone like crow_rig.py (whose helpers it uses): never run build.py for this.
 
@@ -41,7 +43,7 @@ NAME = "livestock_chicken"
 NS = C.NS
 
 # --------------------------------------------------------------------------------------------
-# Rig
+# Rig (unchanged from the first hen: the plugin's rig.json already has these)
 # --------------------------------------------------------------------------------------------
 
 PIVOTS = {
@@ -61,8 +63,7 @@ C.NAME, C.PIVOTS, C.PARTS, C.PARENT = NAME, PIVOTS, PARTS, PARENT
 C.D = D
 
 # --------------------------------------------------------------------------------------------
-# Palette (the red hen of the pack's animal_textures.py: russet body, gold hackles, black tail with a green
-# sheen, red comb and face, horn beak, yellow legs)
+# Palette: warm and clean, bright enough to read as friendly
 # --------------------------------------------------------------------------------------------
 
 
@@ -70,23 +71,21 @@ def pal(dark, base, light, edge, rim):
     return {"dark": rgb(dark), "base": rgb(base), "light": rgb(light), "edge": rgb(edge), "rim": rgb(rim)}
 
 
-RUSSET = pal("#7e3a1a", "#b45e2b", "#d78445", "#5a2810", "#e49a5a")
-CHESTNUT = pal("#6a3014", "#9c4c26", "#bf6834", "#48200c", "#d4844a")
-GOLD = pal("#95561f", "#cd8838", "#eab05e", "#74400f", "#f6cd80")
-BUFF = pal("#a3734a", "#d2a571", "#eccb9c", "#8a5c36", "#f6dcb6")
-FLUFFP = pal("#7e4526", "#b06a3c", "#cf9161", "#5e3018", "#dfae7e")    # warm russet-buff under the tail
-TAIL = pal("#141211", "#272220", "#433b35", "#0a0908", "#625649")
-SHEEN = rgb("#2e5a46")
-RED, RED_D, RED_L = rgb("#cf2a23"), rgb("#93201a"), rgb("#ee5a49")
-HORN, HORN_D = rgb("#e7c679"), rgb("#b88a46")
-LEG_C, CLAW_C = rgb("#e6ae36"), rgb("#cdb88c")
-IRIS, PUPIL, GLINT = rgb("#e48a1c"), rgb("#140f0d"), rgb("#fff4e0")
+BODY = pal("#a45a2a", "#cc7a3e", "#e9a160", "#94501f", "#f2b878")
+CREAM = pal("#deae72", "#f5d096", "#ffe7bb", "#d6a068", "#fff2d8")
+HEADP = pal("#b8742f", "#d9984f", "#f0bd78", "#ad6c2c", "#f8d59a")
+WINGP = pal("#9c5226", "#c26c35", "#de8e52", "#8a481e", "#eaa66c")
+TAILP = pal("#7c3e1c", "#9e5329", "#bd6e3c", "#6a3416", "#cc8250")
+COMB_C, COMB_D, COMB_L = rgb("#e8453c"), rgb("#bf3129"), rgb("#ff7b68")
+BEAK_C, BEAK_D, BEAK_L = rgb("#f5b43c"), rgb("#d68a22"), rgb("#ffd36e")
+LEG_C, LEG_D, LEG_L = rgb("#f2b03a"), rgb("#cf8a22"), rgb("#ffcf6a")
+EYE_C, GLINT, BLUSH = rgb("#1e1612"), rgb("#ffffff"), rgb("#f4988a")
 
-PALETTE = {"russet": RUSSET["base"], "chestnut": CHESTNUT["base"], "gold": GOLD["base"], "buff": BUFF["base"],
-           "tail": TAIL["base"], "sheen": SHEEN, "red": RED, "beak": HORN, "legs": LEG_C, "eye": IRIS}
+PALETTE = {"body": BODY["base"], "cream": CREAM["base"], "head": HEADP["base"], "wing": WINGP["base"],
+           "tail": TAILP["base"], "comb": COMB_C, "beak": BEAK_C, "legs": LEG_C, "eye": EYE_C, "cheek": BLUSH}
 
 # --------------------------------------------------------------------------------------------
-# Painters
+# Painters: an even colour lit from above with faint feather rows and very little noise
 # --------------------------------------------------------------------------------------------
 
 _img, _put, flow_dir, to_ab, axis_pos, face_light, _hash = C._img, C._put, C.flow_dir, C.to_ab, C.axis_pos, C.face_light, C._hash
@@ -97,13 +96,9 @@ def ramp(p, t):
     return lerp(p["dark"], p["base"], t / 0.5) if t < 0.5 else lerp(p["base"], p["light"], (t - 0.5) / 0.5)
 
 
-def feathers(p, flow=(0, 0, 1), fallback=(0, -1, 0), cell=(4, 6), curv=1.5, amount=1.0, edge_k=0.5, rim_k=0.3, fluff=0.0,
-             shaft=False, sheen=0.0, side_k=0.0, vary=0.12):
-    """Contour feathers: staggered rows of rounded feather tips pointing along `flow` (model space); each tip a
-    dark edge with a lit rim inside it, over a soft light that follows the face (tops lit, undersides darker).
-    shaft: a paler quill line down each feather (hackles). sheen: green gloss on lit parts (tail). side_k: a dark
-    line between neighbouring feathers (long hackles, so they read as single feathers, not rows of boards).
-    vary: how much each feather's tone differs from its neighbours."""
+def plush(p, flow=(0, 0, 1), fallback=(0, -1, 0), cell=(5, 7), curv=1.6, edge_k=0.2, noise=0.05, tip=None, tip_len=0.0):
+    """Soft feathers: one clean colour, lighter on top and darker underneath, with faint rounded feather rows along
+    flow and hardly any speckle. tip: colour the far end along flow turns (wing and tail tips), tip_len its share."""
     La_c, Lb_c = cell
 
     def f(ctx):
@@ -111,7 +106,6 @@ def feathers(p, flow=(0, 0, 1), fallback=(0, -1, 0), cell=(4, 6), curv=1.5, amou
         px = img.load()
         d = flow_dir(ctx.face, flow, fallback)
         vn = vnoise(ctx.pw, ctx.ph, 8, ctx.rng)
-        seed = ctx.rng.random()
         for y in range(ctx.ph):
             for x in range(ctx.pw):
                 a, b, La, Lb = to_ab(x, y, ctx.pw, ctx.ph, d)
@@ -123,68 +117,19 @@ def feathers(p, flow=(0, 0, 1), fallback=(0, -1, 0), cell=(4, 6), curv=1.5, amou
                 mid = (Lb_c - 1) / 2
                 edge = La_c - 1 - int(round(((lb - mid) / max(mid, 0.5)) ** 2 * curv))
                 fl = face_light(ctx, y)
-                t = (0.25 + 0.55 * vn[y][x]) * (0.45 + 0.75 * fl) * amount
-                t += vary * (_hash(seed, row, col_i) - 0.5)
-                c = ramp(p, t)
-                if sheen and fl > 0.5:
-                    c = lerp(c, SHEEN, sheen * (fl - 0.5) * 2 * (0.5 + 0.5 * vn[y][x]))
-                if la == edge:
+                c = ramp(p, 0.4 + 0.42 * fl + noise * (vn[y][x] - 0.5))
+                if tip is not None and La >= 4 and a >= La * (1 - tip_len):
+                    c = lerp(c, tip, 0.6)
+                if edge_k and la == edge:
                     c = lerp(c, p["edge"], edge_k)
-                elif la == edge - 1:
-                    c = lerp(c, p["rim"], rim_k * (0.4 + 0.6 * fl))
-                elif side_k and lb == Lb_c - 1 and la < edge - 1:
-                    c = lerp(c, p["edge"], side_k)
-                elif shaft and lb == Lb_c // 2 and la < edge - 1:
-                    c = lerp(c, p["rim"], 0.35)
-                if fluff and ctx.rng.random() < fluff:
-                    c = lerp(c, p["light"], 0.55)
-                _put(px, x, y, c, 1.0, ctx.rng.uniform(-2.0, 2.0))
+                _put(px, x, y, c, 1.0, ctx.rng.uniform(-1.0, 1.0))
         return img
 
     return f
 
 
-def quills(p, flow, fallback=(0, 0, 1), width=1.0, amount=1.0, tip=None, tip_len=0.35, sheen=0.0, centered=False):
-    """Flight / tail feathers: long vanes along `flow`, `width` units wide, a dark line between neighbours, a lit
-    edge and a pale shaft; tip = colour of the far end (black tips on the wing), tip_len its share of the length."""
-
-    def f(ctx):
-        img = _img(ctx)
-        px = img.load()
-        d = flow_dir(ctx.face, flow, fallback)
-        vn = vnoise(ctx.pw, ctx.ph, 8, ctx.rng)
-        Wb = max(2, int(round(width * D)))
-        seed = ctx.rng.random()
-        for y in range(ctx.ph):
-            for x in range(ctx.pw):
-                a, b, La, Lb = to_ab(x, y, ctx.pw, ctx.ph, d)
-                bb = b - (Lb - Wb) // 2 if centered else b
-                fi = bb // Wb
-                lb = bb - fi * Wb
-                fl = face_light(ctx, y)
-                t = (0.3 + 0.5 * vn[y][x]) * (0.5 + 0.7 * fl) * amount + 0.1 * (_hash(seed, fi) - 0.5)
-                c = ramp(p, t)
-                stagger = (_hash(seed, fi, 7) - 0.5) * 0.12
-                if tip is not None and a >= La * (1 - tip_len + stagger):
-                    c = lerp(c, tip, 0.85)
-                if sheen and fl > 0.45:
-                    c = lerp(c, SHEEN, sheen * (0.5 + 0.5 * vn[y][x]) * min(1.0, (fl - 0.45) * 2.5))
-                if lb == Wb - 1:
-                    c = lerp(c, p["edge"], 0.6)
-                elif lb == 0:
-                    c = lerp(c, p["rim"], 0.25)
-                elif Wb >= 4 and lb == Wb // 2:
-                    c = lerp(c, p["rim"], 0.3)
-                if La >= 4 and a == La - 1 and lb in (0, Wb - 1):
-                    c = lerp(c, p["edge"], 0.6)
-                _put(px, x, y, c, 1.0, ctx.rng.uniform(-2.0, 2.0))
-        return img
-
-    return f
-
-
-def skin(base=RED, dark=RED_D, light=RED_L, bumps=0.1):
-    """Bare red skin (comb, wattles): lit on top, darker underneath and towards the bottom, little raised bumps."""
+def smooth(base, dark, light):
+    """Plain shaded colour (beak, comb, legs): light on top, darker below and underneath."""
 
     def f(ctx):
         img = _img(ctx)
@@ -195,51 +140,37 @@ def skin(base=RED, dark=RED_D, light=RED_L, bumps=0.1):
                 if ctx.face == "up":
                     c = lerp(base, light, 0.45)
                 elif ctx.face == "down":
-                    c = lerp(base, dark, 0.6)
+                    c = lerp(base, dark, 0.55)
                 else:
-                    c = lerp(lerp(base, light, 0.3), dark, 0.75 * fr)
-                if ctx.rng.random() < bumps:
-                    c = lerp(c, light, 0.5)
-                _put(px, x, y, c, 1.0, ctx.rng.uniform(-3, 3))
+                    c = lerp(lerp(base, light, 0.2), dark, 0.45 * fr)
+                _put(px, x, y, c, 1.0, ctx.rng.uniform(-1.0, 1.0))
         return img
 
     return f
 
 
-def beak(lower=False, nostril=False):
-    """Horn beak: a lit ridge on top, darker towards the cutting edge and the tip; a nostril slit near the base."""
+def bead(out_face):
+    """A shiny black bead eye: black, with a white sparkle in the top front corner of its outer face."""
 
     def f(ctx):
         img = _img(ctx)
         px = img.load()
         for y in range(ctx.ph):
             for x in range(ctx.pw):
-                fr = (y + 0.5) / ctx.ph
-                if ctx.face == "up":
-                    dd = abs(x + 0.5 - ctx.pw / 2) / (ctx.pw / 2)
-                    c, k = HORN, 1.12 - 0.18 * dd
-                elif ctx.face == "down":
-                    c, k = HORN_D, 0.9
-                elif ctx.face == "north":
-                    c, k = lerp(HORN, HORN_D, 0.4), 1.0
-                else:
-                    c = lerp(HORN, HORN_D, (0.25 + 0.6 * fr) if not lower else 0.55)
-                    k = 1.0
-                    if nostril:
-                        zp = axis_pos(ctx, x, y, 2)
-                        if zp and zp[0] > zp[1] * 0.62 and fr < 0.45 and ctx.ph >= 3:
-                            c, k = rgb("#6a4a22"), 1.0
-                _put(px, x, y, c, k, ctx.rng.uniform(-2, 2))
+                _put(px, x, y, EYE_C, 1.0, 0.0)
+        if ctx.face == out_face and ctx.pw >= 2 and ctx.ph >= 2:
+            # front (-z) is at the left of a west face and the right of an east face
+            gx = 0 if out_face == "west" else ctx.pw - 1
+            px[gx, 0] = GLINT + (255,)
         return img
 
     return f
 
 
-def head_side(box_lo, box_hi, eye_yz, face_r=(0.8, 0.92), lobe_yz=None, lobe_r=0.4):
-    """Head feathers (gold, fine, flowing back and down) with the bare red face round the eye and a red earlobe,
-    placed by model position (box_lo/box_hi: the box's y and z ranges)."""
-    base = feathers(GOLD, (0, 0, 1), cell=(2, 3), curv=1.0, amount=1.05, edge_k=0.35, rim_k=0.25)
-    (y0, z0), (y1, z1) = box_lo, box_hi
+def cheeks(box_lo, blush_yz, r=(0.3, 0.42)):
+    """Head colour with a soft pink cheek on the side faces (placed by model position; box_lo = box's y, z start)."""
+    base = plush(HEADP, (0, 0, 1), fallback=(0, -1, 0), cell=(3, 4), curv=1.2, edge_k=0.12, noise=0.04)
+    y0, z0 = box_lo
 
     def f(ctx):
         img = base(ctx)
@@ -250,79 +181,10 @@ def head_side(box_lo, box_hi, eye_yz, face_r=(0.8, 0.92), lobe_yz=None, lobe_r=0
             for x in range(ctx.pw):
                 zp = axis_pos(ctx, x, y, 2)
                 yp = axis_pos(ctx, x, y, 1)
-                mz, my = z0 + zp[0], y0 + yp[0]
-                dz, dy = (mz - eye_yz[1]) / face_r[1], (my - eye_yz[0]) / face_r[0]
-                r2 = dz * dz + dy * dy
-                if r2 <= 1.0:
-                    c = lerp(RED, RED_D, 0.25 + 0.4 * max(0.0, -dy)) if r2 > 0.55 else lerp(RED, RED_L, 0.15)
-                    _put(px, x, y, c, 1.0, ctx.rng.uniform(-3, 3))
-                elif r2 <= 1.35:
+                dz, dy = (z0 + zp[0] - blush_yz[1]) / r[1], (y0 + yp[0] - blush_yz[0]) / r[0]
+                if dz * dz + dy * dy <= 1.0:
                     q = px[x, y]
-                    px[x, y] = (int(q[0] * 0.85 + RED[0] * 0.15), int(q[1] * 0.8), int(q[2] * 0.8), 255)
-                if lobe_yz is not None:
-                    lz, ly = (mz - lobe_yz[1]) / lobe_r, (my - lobe_yz[0]) / (lobe_r * 1.2)
-                    if lz * lz + ly * ly <= 1.0:
-                        _put(px, x, y, lerp(RED, RED_L, 0.2), 1.0, ctx.rng.uniform(-3, 3))
-        return img
-
-    return f
-
-
-def eye(out_face):
-    """Round orange eye: red lid ring, orange iris, black pupil, a light glint up front."""
-
-    def f(ctx):
-        img = _img(ctx)
-        px = img.load()
-        pw, ph = ctx.pw, ctx.ph
-        if ctx.face != out_face or pw < 4 or ph < 4:
-            for y in range(ph):
-                for x in range(pw):
-                    _put(px, x, y, RED_D, 1.0, ctx.rng.uniform(-2, 2))
-            return img
-        cx, cy = (pw - 1) / 2, (ph - 1) / 2
-        front_left = out_face == "west"
-        for y in range(ph):
-            for x in range(pw):
-                r = math.hypot((x - cx) / (pw / 2), (y - cy) / (ph / 2))
-                if r > 0.95:
-                    c = RED_D
-                elif r > 0.45:
-                    c = lerp(IRIS, rgb("#b8650f"), 0.3 if y > cy else 0.0)
-                else:
-                    c = PUPIL
-                _put(px, x, y, c, 1.0, ctx.rng.uniform(-1, 1))
-        gx = int(cx - 0.5) if front_left else int(cx + 0.5)
-        px[gx, max(0, int(cy - 0.5))] = GLINT + (255,)
-        return img
-
-    return f
-
-
-def scaly(claw=None, claw_len=0.35, scute_axis=1):
-    """Yellow scaly shank / toe: scutes every 0.75 units, lit top, pale horn claw at one end."""
-
-    def f(ctx):
-        img = _img(ctx)
-        px = img.load()
-        for y in range(ctx.ph):
-            for x in range(ctx.pw):
-                c, k = LEG_C, {"up": 1.1, "down": 0.72, "east": 0.93, "west": 0.93}.get(ctx.face, 1.0)
-                sp = axis_pos(ctx, x, y, scute_axis)
-                if sp is not None and int(sp[0] * D) % 3 == 0:
-                    k *= 0.8
-                if claw:
-                    ax, sg = claw
-                    cp = axis_pos(ctx, x, y, ax)
-                    if cp is None:
-                        n_ax, n_sg = {"north": (2, -1), "south": (2, 1), "east": (0, 1), "west": (0, -1), "up": (1, 1), "down": (1, -1)}[ctx.face]
-                        is_claw = n_ax == ax and n_sg == sg
-                    else:
-                        p_, L = cp
-                        is_claw = (L - p_ < claw_len) if sg > 0 else (p_ < claw_len)
-                    if is_claw:
-                        c, k = CLAW_C, 1.05
-                _put(px, x, y, c, k, ctx.rng.uniform(-2.5, 2.5))
+                    px[x, y] = (int(q[0] * 0.3 + BLUSH[0] * 0.7), int(q[1] * 0.3 + BLUSH[1] * 0.7), int(q[2] * 0.3 + BLUSH[2] * 0.7), 255)
         return img
 
     return f
@@ -330,31 +192,26 @@ def scaly(claw=None, claw_len=0.35, scute_axis=1):
 
 # Materials ---------------------------------------------------------------------------------
 
-BACK = feathers(CHESTNUT, (0, 0, 1), cell=(4, 6), curv=1.6, amount=1.0)
-SIDES = feathers(RUSSET, (0, 0, 1), fallback=(0, -1, 0), cell=(4, 6), curv=1.6, amount=1.0)
-BREAST = feathers(RUSSET, (0, -1, 0), fallback=(0, 0, 1), cell=(3, 5), curv=1.3, amount=1.05)
-REAR = feathers(RUSSET, (0, -1, 0), fallback=(0, 0, 1), cell=(3, 5), curv=1.3, amount=0.95)
-UNDER = feathers(BUFF, (0, 0, 1), cell=(3, 4), curv=2.0, amount=0.9, edge_k=0.35, fluff=0.06)
-FLUFF = feathers(FLUFFP, (0, -1, 0), fallback=(0, 0, 1), cell=(3, 3), curv=2.2, amount=0.95, edge_k=0.3, fluff=0.08)
-# hackles: long narrow streaks of varied gold, the tips barely marked
-CAPE = feathers(GOLD, (0, 0, 1), fallback=(0, -1, 0), cell=(9, 3), curv=2.0, amount=1.0, edge_k=0.2, rim_k=0.15,
-                shaft=True, side_k=0.18, vary=0.3)
-HACKLE = feathers(GOLD, (0, -1, 0), fallback=(0, 0, 1), cell=(9, 3), curv=2.0, amount=1.0, edge_k=0.2, rim_k=0.15,
-                  shaft=True, side_k=0.18, vary=0.3)
-HEADF = feathers(GOLD, (0, 0, 1), fallback=(0, -1, 0), cell=(2, 3), curv=1.0, amount=1.05, edge_k=0.35, rim_k=0.25)
-THROAT = feathers(GOLD, (0, -1, 0), fallback=(0, 0, 1), cell=(2, 3), curv=1.0, amount=0.85, edge_k=0.35)
-THIGH = feathers(RUSSET, (0, -1, 0), fallback=(0, 0, 1), cell=(3, 3), curv=2.0, amount=0.85, edge_k=0.4, fluff=0.05)
-COMB = skin()
-WATTLE = skin(bumps=0.06)
-LEG = scaly()
+SOFT = plush(BODY, (0, 0, 1), fallback=(0, -1, 0))
+SOFT_DOWN = plush(BODY, (0, -1, 0), fallback=(0, 0, 1))
+CHEST = plush(CREAM, (0, -1, 0), fallback=(0, 0, 1), cell=(4, 6), edge_k=0.14)
+BELLY = plush(CREAM, (0, 0, 1), cell=(4, 6), edge_k=0.12)
+NECK = plush(HEADP, (0, -1, 0), fallback=(0, 0, 1), cell=(4, 5), edge_k=0.16)
+HEAD = plush(HEADP, (0, 0, 1), fallback=(0, -1, 0), cell=(3, 4), curv=1.2, edge_k=0.12, noise=0.04)
+COMB = smooth(COMB_C, COMB_D, COMB_L)
+BEAK = smooth(BEAK_C, BEAK_D, BEAK_L)
+LEG = smooth(LEG_C, LEG_D, LEG_L)
+WING = plush(WINGP, (0, 0, 1), fallback=(0, -1, 0), cell=(7, 5), curv=2.0, edge_k=0.2, tip=rgb("#8a4419"), tip_len=0.25)
+TAIL = plush(TAILP, (0, 0, 1), fallback=(0, 1, 0), cell=(5, 4), edge_k=0.22, tip=rgb("#5c2c12"), tip_len=0.35)
+TAIL_UP = plush(TAILP, (0, 1, 0), fallback=(0, 0, 1), cell=(5, 4), edge_k=0.22, tip=rgb("#5c2c12"), tip_len=0.35)
 
 
-def body_mat(top=BACK, sides=SIDES, front=BREAST, back=REAR, under=UNDER):
+def body_mat(top=SOFT, sides=SOFT, front=SOFT_DOWN, back=SOFT_DOWN, under=BELLY):
     return {"up": top, "down": under, "north": front, "south": back, "east": sides, "west": sides}
 
 
 # --------------------------------------------------------------------------------------------
-# Geometry
+# Geometry: rounded shapes from crossed boxes
 # --------------------------------------------------------------------------------------------
 
 Hen = C.Crow     # bx / sbx in rig coordinates
@@ -362,114 +219,77 @@ Hen = C.Crow     # bx / sbx in rig coordinates
 
 def build_body(m):
     m.p("body")
-    # rounded torso from crossed boxes: a core, wider flanks, a longer keel, a taller middle
-    m.bx((-2.7, 4.6, -3.4), (2.7, 9.9, 3.4), body_mat(), label="core")
-    m.bx((-3.15, 5.3, -2.6), (3.15, 9.2, 2.8), body_mat(), label="flanks")
-    m.bx((-2.2, 5.2, -4.3), (2.2, 9.4, 4.2), body_mat(), label="keel")
-    m.bx((-2.1, 4.1, -2.6), (2.1, 10.4, 2.8), body_mat(), label="middle")
-    # full breast pushed forward and low
-    m.bx((-1.6, 5.8, -4.85), (1.6, 8.9, -4.3), body_mat(), label="breast")
-    m.bx((-1.75, 3.8, -1.6), (1.75, 4.1, 2.0), body_mat(under=UNDER, sides=UNDER, front=UNDER, back=UNDER), label="belly")
-    # gold hackles falling over the shoulders, saddle rising to the tail
-    m.bx((-2.3, 9.6, -3.9), (2.3, 10.65, -0.8), body_mat(top=CAPE, sides=HACKLE, front=HACKLE, back=CAPE), label="cape")
-    # one sloped saddle: the back line rising smoothly from the shoulders to the tail
-    m.bx((-1.95, 9.2, 0.6), (1.95, 10.4, 4.4), body_mat(), ("x", -22.5, (0, 9.8, 0.6)), label="saddle")
-    m.bx((-2.2, 6.0, 3.6), (2.2, 10.4, 4.65), body_mat(), label="rump")
-    # soft buff fluff under the tail
-    m.bx((-2.0, 4.7, 4.2), (2.0, 7.0, 4.9), body_mat(top=FLUFF, sides=FLUFF, front=FLUFF, back=FLUFF, under=FLUFF), label="fluff")
-    m.bx((-1.3, 5.2, 4.9), (1.3, 6.4, 5.2), body_mat(top=FLUFF, sides=FLUFF, front=FLUFF, back=FLUFF, under=FLUFF), label="fluff_tip")
+    # a plump, round body: a core, wider flanks, a longer keel, a taller middle
+    m.bx((-2.8, 4.4, -3.4), (2.8, 9.8, 3.4), body_mat(), label="core")
+    m.bx((-3.1, 5.0, -2.6), (3.1, 9.2, 2.6), body_mat(), label="flanks")
+    m.bx((-2.3, 5.0, -4.0), (2.3, 9.3, 4.0), body_mat(), label="keel")
+    m.bx((-2.2, 4.0, -2.5), (2.2, 10.3, 2.6), body_mat(), label="middle")
+    # round cream chest, cream belly
+    m.bx((-1.9, 5.3, -4.5), (1.9, 9.0, -4.0), body_mat(top=CHEST, sides=CHEST, front=CHEST), label="chest")
+    m.bx((-1.8, 3.7, -1.9), (1.8, 4.0, 2.0), body_mat(top=BELLY, sides=BELLY, front=BELLY, back=BELLY), label="belly")
+    # the back rising gently to the tail, a round rump
+    m.bx((-2.0, 9.2, 0.4), (2.0, 10.3, 4.2), body_mat(), ("x", -22.5, (0, 9.8, 0.4)), label="back")
+    m.bx((-2.2, 5.6, 3.4), (2.2, 10.0, 4.45), body_mat(), label="rump")
+    m.bx((-1.6, 6.2, 4.45), (1.6, 9.4, 4.85), body_mat(back=SOFT_DOWN), label="rump_round")
 
 
-SKULL_LO, SKULL_HI = (11.9, -6.5), (14.0, -3.5)       # (y, z) of the skull box
-EYE_YZ = (13.05, -5.3)
-LOBE_YZ = (12.25, -4.15)
+HEAD_LO = (11.0, -5.8)     # (y, z) start of the head's side box, for the cheeks
+BLUSH_YZ = (11.65, -4.45)
 
 
 def build_head(m):
     m.p("head")
-    # neck: a short wide base over the joint, then the neck itself leaning forward up to the head
-    neckm = body_mat(top=CAPE, sides=HACKLE, front=HACKLE, back=HACKLE, under=HACKLE)
-    m.bx((-1.75, 8.6, -4.4), (1.75, 10.5, -1.9), neckm, label="neck_base")
-    m.bx((-1.45, 8.8, -4.3), (1.45, 12.8, -2.1), body_mat(top=HEADF, sides=HACKLE, front=THROAT, back=HACKLE, under=THROAT),
-         ("x", -22.5, (0, 8.8, -3.2)), label="neck")
-    side = head_side(SKULL_LO, SKULL_HI, EYE_YZ, lobe_yz=LOBE_YZ)
-    m.bx((-1.35, SKULL_LO[0], SKULL_LO[1]), (1.35, SKULL_HI[0], SKULL_HI[1]),
-         {"up": HEADF, "down": THROAT, "north": HEADF, "south": HACKLE, "east": side, "west": side}, label="skull")
-    m.bx((-1.05, 14.0, -6.1), (1.05, 14.3, -3.8), HEADF, label="crown")
-    m.bx((-1.15, 11.45, -6.3), (1.15, 11.9, -4.2), body_mat(top=THROAT, sides=THROAT, front=THROAT, back=THROAT, under=THROAT), label="throat")
-    # beak: broad base, narrower middle, a tip curving down; thin lower mandible
-    m.bx((-0.6, 12.4, -7.25), (0.6, 13.25, -6.5), beak(nostril=True), label="beak_base")
-    m.bx((-0.45, 12.3, -7.75), (0.45, 13.0, -7.25), beak(), label="beak_mid")
-    m.bx((-0.28, 12.05, -8.05), (0.28, 12.75, -7.75), beak(), label="beak_tip")
-    m.bx((-0.45, 12.0, -7.3), (0.45, 12.4, -6.5), beak(lower=True), label="beak_lower")
-    # single comb: a blade along the crown running down to the beak, five rounded points
-    m.bx((-0.32, 14.25, -6.8), (0.32, 14.8, -3.6), COMB, label="comb_blade")
-    m.bx((-0.3, 13.25, -7.0), (0.3, 14.3, -6.55), COMB, label="comb_front")
-    for i, (z0, z1, top) in enumerate(((-6.75, -6.2, 15.3), (-6.05, -5.45, 15.75), (-5.35, -4.75, 15.95), (-4.65, -4.05, 15.8), (-3.95, -3.4, 15.35))):
-        m.bx((-0.27, 14.8, z0), (0.27, top, z1), COMB, label=f"comb_point{i}")
-    m.bx((-0.28, 14.2, -3.6), (0.28, 14.85, -3.0), COMB, label="comb_back")
-    # wattles: two small lobes under the beak
-    for s, n in ((-1, "l"), (1, "r")):
-        m.sbx(s, (0.08, 0.62), (11.0, 12.1), (-6.95, -6.2), WATTLE, label=f"wattle_{n}")
-        m.sbx(s, (0.16, 0.54), (10.7, 11.0), (-6.85, -6.3), WATTLE, label=f"wattle_tip_{n}")
-    m.bx((-1.47, 12.6, -5.8), (-1.35, 13.5, -4.85), eye("west"), label="eye_l")
-    m.bx((1.35, 12.6, -5.8), (1.47, 13.5, -4.85), eye("east"), label="eye_r")
-
-
-def wing_mats():
-    cov = {"up": BACK, "down": UNDER, "all": feathers(RUSSET, (0, 0, 1), fallback=(0, -1, 0), cell=(3, 4), curv=1.4, amount=1.1)}
-    bow = {"up": BACK, "down": UNDER, "all": feathers(CHESTNUT, (0, 0, 1), fallback=(0, -1, 0), cell=(2, 3), curv=1.2, amount=1.1)}
-    sec = {"up": BACK, "down": UNDER, "all": quills(RUSSET, (0, 0, 1), width=0.85, amount=1.05, tip=rgb("#4a2a18"), tip_len=0.2)}
-    prim = {"up": quills(CHESTNUT, (0, 0, 1), width=0.7, amount=0.8), "down": UNDER,
-            "all": quills(CHESTNUT, (0, 0, 1), width=0.7, amount=0.9, tip=rgb("#3a2216"), tip_len=0.35)}
-    return cov, bow, sec, prim
+    # a short chunky neck straight up from the shoulders
+    m.bx((-1.6, 8.4, -4.4), (1.6, 11.0, -1.6), {"all": NECK, "up": HEAD, "north": plush(CREAM, (0, -1, 0), cell=(4, 5), edge_k=0.12)}, label="neck")
+    # a big round head from crossed boxes
+    m.bx((-1.7, 10.7, -6.1), (1.7, 13.8, -2.9), HEAD, label="head_core")
+    side = cheeks(HEAD_LO, BLUSH_YZ)
+    m.bx((-1.9, HEAD_LO[0], HEAD_LO[1]), (1.9, 13.5, -3.2), {"all": HEAD, "east": side, "west": side}, label="head_sides")
+    m.bx((-1.45, 11.0, -6.4), (1.45, 13.5, -2.6), HEAD, label="head_round")
+    m.bx((-1.45, 10.4, -5.8), (1.45, 14.05, -3.2), HEAD, label="head_top")
+    # short rounded beak
+    m.bx((-0.6, 11.8, -7.0), (0.6, 12.6, -6.3), BEAK, label="beak")
+    m.bx((-0.38, 11.72, -7.35), (0.38, 12.36, -7.0), BEAK, label="beak_tip")
+    # small comb: three soft bumps
+    m.bx((-0.35, 13.95, -5.6), (0.35, 14.4, -3.6), COMB, label="comb_base")
+    for i, (z0, z1, top) in enumerate(((-5.5, -4.85, 14.95), (-4.95, -4.25, 15.25), (-4.35, -3.7, 14.85))):
+        m.bx((-0.33, 14.3, z0), (0.33, top, z1), COMB, label=f"comb_bump{i}")
+    # one little wattle under the beak
+    m.bx((-0.4, 11.05, -6.65), (0.4, 11.85, -6.05), COMB, label="wattle")
+    # shiny bead eyes
+    m.bx((-1.98, 12.2, -5.35), (-1.9, 12.95, -4.6), bead("west"), label="eye_l")
+    m.bx((1.9, 12.2, -5.35), (1.98, 12.95, -4.6), bead("east"), label="eye_r")
 
 
 def build_wing(m, s):
     n = "l" if s < 0 else "r"
-    cov, bow, sec, prim = wing_mats()
     m.p(f"wing_{n}")
-    m.sbx(s, (2.95, 3.5), (7.5, 9.6), (-2.9, 1.4), cov, label=f"coverts_{n}")
-    m.sbx(s, (3.0, 3.62), (8.3, 9.5), (-3.1, -1.9), bow, label=f"bow_{n}")
-    m.sbx(s, (2.9, 3.4), (5.4, 7.7), (-2.3, 3.2), sec, label=f"secondaries_{n}")
-    # primaries tucked under the secondaries, tips ending at the rump, not past it
-    m.sbx(s, (2.75, 3.2), (5.8, 7.4), (2.2, 4.25), prim, label=f"primaries_{n}")
-    m.sbx(s, (2.7, 3.05), (6.15, 7.1), (4.25, 4.65), prim, label=f"wingtip_{n}")
+    wing = {"all": WING, "up": SOFT, "down": BELLY}
+    m.sbx(s, (2.95, 3.45), (6.6, 9.3), (-2.6, 2.6), wing, label=f"wing_{n}_main")
+    m.sbx(s, (2.95, 3.4), (6.1, 6.6), (-1.9, 2.3), wing, label=f"wing_{n}_low")
+    m.sbx(s, (2.95, 3.35), (9.3, 9.6), (-2.1, 1.8), wing, label=f"wing_{n}_top")
+    m.sbx(s, (2.95, 3.35), (6.8, 8.7), (2.6, 3.5), wing, label=f"wing_{n}_tip")
 
 
 def build_tail(m):
     m.p("tail")
-    tq = {"all": quills(TAIL, (0, 0, 1), fallback=(0, 1, 0), width=0.7, sheen=0.55, centered=True),
-          "up": quills(TAIL, (0, 0, 1), width=0.7, sheen=0.7, centered=True),
-          "down": quills(TAIL, (0, 0, 1), width=0.7, amount=0.7, centered=True)}
-    covm = {"all": feathers(CHESTNUT, (0, 0, 1), fallback=(0, -1, 0), cell=(3, 4), curv=1.6, amount=1.05),
-            "down": FLUFF}
-    tq_up = {"all": quills(TAIL, (0, 1, 0), fallback=(0, 0, 1), width=0.7, sheen=0.55, centered=True),
-             "north": quills(TAIL, (0, 1, 0), width=0.7, sheen=0.4, centered=True),
-             "south": quills(TAIL, (0, 1, 0), width=0.7, amount=0.75, centered=True)}
-    # A hen's tail is a fan seen from the side and a narrow upturned wedge from behind: broad layers of feathers
-    # at 22.5, 45 and 67.5 degrees, narrower the higher they are, overlapping into one fan with the tips apart.
-    m.bx((-0.95, 9.2, 3.9), (0.95, 10.6, 7.2), tq, ("x", -22.5, (0, 9.2, 3.9)), label="rectrix_low")
-    m.bx((-0.75, 9.5, 3.9), (0.75, 10.9, 6.9), tq, ("x", -45, (0, 9.5, 3.9)), label="rectrix_mid")
-    m.bx((-0.5, 10.0, 3.4), (0.5, 12.6, 4.6), tq_up, ("x", 22.5, (0, 10.0, 3.4)), label="rectrix_high")
-    # russet coverts lying over the base of the tail, warm fluff beneath it
-    m.bx((-1.3, 9.2, 3.2), (1.3, 10.5, 5.2), covm, ("x", -22.5, (0, 9.4, 3.2)), label="tail_coverts")
-    m.bx((-1.1, 8.4, 4.4), (1.1, 9.4, 5.4), covm, ("x", -22.5, (0, 9.0, 4.4)), label="under_coverts")
+    tail = {"all": TAIL, "down": plush(TAILP, (0, 0, 1), cell=(4, 4), edge_k=0.2)}
+    # a small upturned tuft: three short rounded feathers fanning up
+    m.bx((-0.7, 9.0, 3.8), (0.7, 10.3, 6.0), tail, ("x", -22.5, (0, 9.0, 3.8)), label="tuft_low")
+    m.bx((-0.8, 9.2, 3.6), (0.8, 10.6, 5.9), tail, ("x", -45, (0, 9.2, 3.6)), label="tuft_mid")
+    m.bx((-0.5, 9.8, 3.4), (0.5, 11.6, 4.4), {"all": TAIL_UP, "down": TAIL_UP}, ("x", 22.5, (0, 9.8, 3.4)), label="tuft_high")
 
 
 def build_leg(m, s):
     n = "l" if s < 0 else "r"
     m.p(f"leg_{n}")
-    m.sbx(s, (0.55, 2.0), (3.3, 5.2), (-0.4, 1.5), THIGH, label=f"thigh_{n}")
-    m.sbx(s, (0.95, 1.6), (2.9, 3.5), (0.2, 0.95), LEG, label=f"hock_{n}")
-    m.sbx(s, (1.0, 1.55), (0.35, 3.0), (0.3, 0.85), LEG, label=f"shank_{n}")
-    fwd = scaly(claw=(2, -1), scute_axis=2)
-    back = scaly(claw=(2, 1), scute_axis=2)
-    m.sbx(s, (1.05, 1.5), (0.0, 0.38), (-1.9, 0.75), fwd, label=f"toe_mid_{n}")
-    ankle = (s * 1.27, 0.2, 0.55)
-    m.sbx(s, (1.07, 1.48), (0.02, 0.36), (-1.3, 0.6), fwd, ("y", s * 22.5, ankle), label=f"toe_in_{n}")
-    m.sbx(s, (1.07, 1.48), (0.01, 0.35), (-1.4, 0.6), fwd, ("y", -s * 22.5, ankle), label=f"toe_out_{n}")
-    m.sbx(s, (1.08, 1.47), (0.0, 0.34), (0.75, 1.6), back, label=f"toe_back_{n}")
+    m.sbx(s, (0.6, 1.9), (3.4, 5.0), (-0.3, 1.3), {"all": SOFT_DOWN, "down": BELLY}, label=f"thigh_{n}")
+    m.sbx(s, (0.9, 1.6), (0.3, 3.6), (0.2, 0.9), LEG, label=f"shank_{n}")
+    m.sbx(s, (0.95, 1.55), (0.0, 0.42), (-1.45, 0.75), LEG, label=f"toe_mid_{n}")
+    ankle = (s * 1.25, 0.2, 0.55)
+    m.sbx(s, (0.98, 1.52), (0.02, 0.4), (-1.05, 0.6), LEG, ("y", s * 22.5, ankle), label=f"toe_in_{n}")
+    m.sbx(s, (0.98, 1.52), (0.01, 0.39), (-1.1, 0.6), LEG, ("y", -s * 22.5, ankle), label=f"toe_out_{n}")
+    m.sbx(s, (0.98, 1.52), (0.0, 0.38), (0.75, 1.3), LEG, label=f"toe_back_{n}")
 
 
 def build():

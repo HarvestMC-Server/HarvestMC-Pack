@@ -80,11 +80,6 @@ TRAY_LIP = 0.2                # how far the tray lip stands above the straw
 SIGN_Y0, SIGN_Y1 = NB_LO + 2.3, NB_HI - 0.1          # EGGS sign on the nest box front
 TALLY_Y0, TALLY_Y1, TALLY_T = NB_LO + 0.8, NB_LO + 2.15, 0.16   # slate the Core writes the egg count on
 TROUGH = (-6.2, -12.0)              # yard feed trough centre (x, z)
-# Wooden plaque on a stake at the trough's gate end, facing the gate (-z); the Core paints the feed left on it
-# (buildings.yml coop counters.feed, flat on its face). x centre, y0, y1, half width, face z, thickness.
-PLAQUE_X, PLAQUE_Y0, PLAQUE_Y1, PLAQUE_HW = TROUGH[0] + 2.6, 3.0, 4.7, 2.0
-PLAQUE_T = 0.18
-PLAQUE_Z = TROUGH[1] - 0.95 - PLAQUE_T
 TROUGH_LEVELS = (0.0, 0.62, 0.84, 1.06, 1.24)   # grain surface for part_coop_feed_1..4 (trough floor 0.45, rim 1.3)
 
 RED_C = "#a3402e"
@@ -264,35 +259,6 @@ def slate_board():
             px[x, y] = (min(255, c[0] + 26), min(255, c[1] + 28), min(255, c[2] + 28), 255)
 
     return P(paint("#2b3134", noise=3, grad=0.12), dust, ov_frame("#6b4a2a", 0.22))
-
-
-def plaque_board():
-    """Light weathered planks in a darker frame, a nail in each corner; blank for the Core's feed count."""
-    def nails(img, ctx):
-        px = img.load()
-        for fx, fy in ((0.07, 0.12), (0.93, 0.12), (0.07, 0.88), (0.93, 0.88)):
-            x = max(0, min(ctx.pw - 1, int(fx * ctx.pw)))
-            y = max(0, min(ctx.ph - 1, int(fy * ctx.ph)))
-            px[x, y] = (58, 58, 62, 255)
-            if x + 1 < ctx.pw:
-                px[x + 1, y] = (92, 92, 98, 255)
-
-    def weather(img, ctx):
-        # Paler towards the top where the sun hits, a few darker knots and scuffs lower down.
-        r = random.Random(4417)
-        px = img.load()
-        for y in range(ctx.ph):
-            k = 1.0 + 0.06 * (1.0 - y / max(1, ctx.ph - 1))
-            for x in range(ctx.pw):
-                c = px[x, y]
-                px[x, y] = (min(255, int(c[0] * k)), min(255, int(c[1] * k)), min(255, int(c[2] * k)), 255)
-        for _ in range(max(3, ctx.pw * ctx.ph // 140)):
-            x, y = r.randrange(ctx.pw), int(ctx.ph * (0.35 + 0.6 * r.random()))
-            y = max(0, min(ctx.ph - 1, y))
-            c = px[x, y]
-            px[x, y] = (int(c[0] * 0.82), int(c[1] * 0.82), int(c[2] * 0.82), 255)
-
-    return P(planks("#c8975c", 0.55, False, 0.82, 0.05), weather, ov_frame("#6b4422", 0.22), nails)
 
 
 def lantern_glass(lit):
@@ -949,11 +915,6 @@ def yard(state="normal"):
         for sx in (-1, 1):
             m.box((tx + sx * 2.6 - 0.25, 0.1, tz - 1.0), (tx + sx * 2.6 + 0.25, 2.4, tz + 1.0), WOOD_D, skip=("down",))
         cyl_x(m, tx, 2.0, tz, 0.28, 5.2, {"all": planks("#c9a06a", 0.4)})
-        # feed plaque: a stake on the gate-end post with the board nailed to its front
-        px_, pz_ = PLAQUE_X, PLAQUE_Z + PLAQUE_T
-        m.box((px_ - 0.2, 2.4, pz_), (px_ + 0.2, PLAQUE_Y1 + 0.25, pz_ + 0.4), WOOD_D, skip=("down",))
-        m.box((px_ - PLAQUE_HW, PLAQUE_Y0, PLAQUE_Z), (px_ + PLAQUE_HW, PLAQUE_Y1, pz_),
-              {"north": plaque_board(), "all": planks("#8a6038", 0.6)}, hd=4)
     else:
         m.box((tx - 2.6, 0.1, tz - 0.8), (tx + 2.6, 1.3, tz + 0.8), {"up": planks("#8a6038", 0.8), "all": planks("#8a6038", 0.8)}, rot=("y", 22.5, (tx, 0, tz)), skip=("down",))
         m.box((tx - 3.2, 0.1, tz + 1.2), (tx + 1.4, 0.16, tz + 3.0), grain(), skip=("down",))
@@ -1038,7 +999,6 @@ def main():
     info = {"ramp_path": [list(map(lambda v: round(v, 2), p)) for p in RAMP], "vane_y": round(VANE_Y, 2), "pop_slide": round(POP_SLIDE, 2),
             "gate_hinge": [round(GATE[0] + 0.45, 2), 0, FZ], "yard_z": YARD_Z, "egg_tray": [round((TRAY_X0 + TRAY_X1) / 2, 3), round(TRAY_FLOOR, 3), 0],
             "trough": list(TROUGH),
-            "plaque_face": [round(PLAQUE_X, 3), round((PLAQUE_Y0 + PLAQUE_Y1) / 2, 3), round(PLAQUE_Z, 3)],
             "tally_face": [round(X1 + NB_D + TALLY_T, 3), round((TALLY_Y0 + TALLY_Y1) / 2, 3), 0]}
     print(json.dumps(info))
     print("files", len(written))

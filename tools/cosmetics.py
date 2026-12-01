@@ -211,8 +211,9 @@ ANCHORS = {
     "cow": dict(head=(21.0, -12.2, 6.4), neck=(14.2, -8.6, 7.8, 5.4, 2.8), bow=(0.0, 21.0, -11.6)),
     "pig": dict(head=(14.8, -9.2, 7.2), neck=(10.3, -7.1, 8.2, 2.8, 2.8), bow=(0.0, 14.9, -10.0)),
     "sheep": dict(head=(21.0, -10.4, 6.0), neck=(14.8, -8.2, 8.6, 3.6, 3.4), bow=(0.0, 21.2, -10.2)),
-    # the rigged hen (hen_rig.py): hat on the crown behind the comb, scarf round the neck, bow beside the comb
-    "chicken": dict(head=(14.3, -5.0, 3.6), neck=(11.0, -4.1, 3.8, 3.0, 1.6, 22.5), bow=(2.2, 14.0, -3.8)),
+    # the rigged hen (hen_rig.py): hat on top of the round head over the comb, scarf round the short neck, bow
+    # beside the comb
+    "chicken": dict(head=(14.05, -4.5, 3.8), neck=(10.2, -3.0, 3.6, 3.2, 1.0), bow=(1.9, 14.4, -3.3)),
 }
 
 
