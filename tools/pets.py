@@ -139,10 +139,15 @@ def eyes(*rects, color=EYE):
 
 
 def legs(m, xs, zs, top, mat, foot, w=2.5, d=2.5, foot_h=1.4):
+    """Four legs, each its own part (leg0 left front, leg1 left back, leg2 right front, leg3 right back)."""
+    prev, i = m.cur, 0
     for x in xs:
         for z in zs:
+            m.p(f"leg{i}")
             m.box((x - w / 2, foot_h, z - d / 2), (x + w / 2, top, z + d / 2), mat)
             m.box((x - w / 2, 0, z - d / 2), (x + w / 2, foot_h, z + d / 2), foot, skip=())
+            i += 1
+    m.p(prev)
 
 
 def cow():
@@ -152,6 +157,7 @@ def cow():
     m.p("body")
     m.box((-4, 4, -3), (4, 11, 7), body, skip=())
     legs(m, (-2.5, 2.5), (-1.2, 5.0), 4.4, coat(p["coat"], None, p["coat2"], seed=2), coat(p["sock"], seed=3))
+    m.p("tail")
     m.box((-0.5, 7.6, 7), (0.5, 10.4, 7.9), coat(p["coat"]))                        # tail
     m.box((-0.8, 6.4, 7.1), (0.8, 7.8, 8.1), coat(p["coat2"], seed=4))               # its tuft
     m.p("head")
@@ -182,6 +188,7 @@ def pig():
     m.p("body")
     m.box((-4, 4, -3), (4, 11, 7), skin(1), skip=())
     legs(m, (-2.4, 2.4), (-1.0, 4.8), 4.2, skin(2), coat(p["hoof"], seed=3), w=3.0, d=3.0, foot_h=1.0)
+    m.p("tail")
     m.box((-0.5, 8.6, 7), (0.5, 9.6, 8.2), coat(p["dark"]))                          # curly tail
     m.box((-0.5, 9.6, 7.6), (0.5, 10.6, 8.6), coat(p["dark"]))
     m.p("head")
@@ -205,6 +212,7 @@ def lamb():
     m.p("body")
     m.box((-4.5, 4.2, -3.4), (4.5, 11.6, 6.8), wool(1), skip=())
     legs(m, (-2.5, 2.5), (-1.4, 4.8), 4.6, coat(p["face"], None, p["face2"], seed=2), coat(p["face2"], seed=3), w=2.3, d=2.3, foot_h=0.8)
+    m.p("tail")
     m.box((-1.3, 8.6, 6.8), (1.3, 10.8, 8.0), wool(4))                               # tail puff
     m.p("head")
     face = P(coat(p["face"], None, p["face2"], seed=5),
@@ -226,10 +234,13 @@ def chick():
     feathers = lambda seed: coat(p["body"], p["dark"], p["light"], cell=1.8, seed=seed, thr_dark=0.7, thr_light=0.68)
     m.p("body")
     m.box((-3.2, 3, -2.6), (3.2, 9.4, 4.6), feathers(1), skip=())
-    for s in (-1, 1):                                                                 # wing stubs
+    for s in (-1, 1):                                                                 # wing stubs (wing0 left, wing1 right)
+        m.p("wing0" if s < 0 else "wing1")
         m.box((s * 3.2 - (0.9 if s < 0 else 0), 4.4, -1.4), (s * 3.2 + (0.9 if s > 0 else 0), 8.2, 3.6), coat(p["dark"], None, p["body"], seed=2))
+    m.p("tail")
     m.box((-1.6, 8.2, 4.6), (1.6, 11.6, 6.0), coat(p["tail"], None, p["dark"], seed=3))  # tail tuft
-    for s in (-1, 1):                                                                 # legs and toes
+    for s in (-1, 1):                                                                 # legs and toes (leg0 left, leg1 right)
+        m.p("leg0" if s < 0 else "leg1")
         m.box((s * 1.4 - 0.45, 0.6, 0.6), (s * 1.4 + 0.45, 3.0, 1.5), coat(p["leg"], seed=4))
         m.box((s * 1.4 - 0.9, 0.0, -0.8), (s * 1.4 + 0.9, 0.6, 1.6), coat(p["leg"], seed=5), skip=())
     m.p("head")
@@ -294,6 +305,19 @@ def egg(kind, crack=0):
     return m
 
 
+def shell(kind):
+    """A piece of broken shell (pet_egg_<kind>_shell): a curved bit with a jagged top edge, for the burst."""
+    m = Model(f"pet_egg_{kind}_shell", 330)
+    mat = egg_mat(kind, 0, 3)
+    inner = blocky("#fffaf0" if kind != "golden" else "#fff3c4", None, seed=4)
+    m.box((-2.2, 0, -0.35), (2.2, 2.6, 0.35), {"south": inner, "all": mat}, skip=())
+    m.box((-3.2, 0, 0.35), (-2.2, 2.0, 1.4), {"east": inner, "all": mat}, skip=())            # curling round
+    m.box((2.2, 0, 0.35), (3.2, 2.0, 1.4), {"west": inner, "all": mat}, skip=())
+    m.box((-1.8, 2.6, -0.35), (-0.4, 3.6, 0.35), {"south": inner, "all": mat}, skip=())       # jagged teeth
+    m.box((0.6, 2.6, -0.35), (1.6, 3.2, 0.35), {"south": inner, "all": mat}, skip=())
+    return m
+
+
 def nest():
     m = Model("pet_nest", 320)
     straw = blocky("#e2bf55", "#c49634", cell=1.5, thr=0.55, seed=1)
@@ -312,6 +336,7 @@ def all_models():
     out = [ANIMALS[a]() for a in ANIMALS]
     for kind in ("farm", "golden"):
         out += [egg(kind, c) for c in (0, 1, 2)]
+        out.append(shell(kind))
     out.append(nest())
     return out
 
@@ -353,7 +378,26 @@ def write_assets(out):
                        "display": display_for(m)}, f, indent=1)
         with open(os.path.join(a, "items", f"{m.name}.json"), "w") as f:
             json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/{m.name}"}}, f, indent=2)
+        if m.name.replace("pet_", "") in ANIMALS:
+            write_parts(a, m, els)
     return models
+
+
+def write_parts(a, m, els):
+    """The animal again in pieces, pet_<animal>_<part> (body, head, leg0.., tail, wing0..): the same texture and the
+    same coordinates as the whole model, so the plugin stacks them at one spot and turns each about its own joint
+    (the joints are in the plugin's config, pets.animals.<animal>.rig)."""
+    names = []
+    for part in dict.fromkeys(m.parts):
+        sub = [e for e, p in zip(els, m.parts) if p == part]
+        name = f"{m.name}_{part}"
+        with open(os.path.join(a, "models/item", f"{name}.json"), "w") as f:
+            json.dump({"textures": {"0": f"{NS}:item/{m.name}", "particle": f"{NS}:item/{m.name}"}, "elements": sub,
+                       "display": display_for(m)}, f, indent=1)
+        with open(os.path.join(a, "items", f"{name}.json"), "w") as f:
+            json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/{name}"}}, f, indent=2)
+        names.append(f"{part}({len(sub)})")
+    print(m.name, "parts:", " ".join(names))
 
 
 def previews(models, out):
@@ -369,6 +413,9 @@ def previews(models, out):
         for c in ("", "_crack1", "_crack2"):
             m = by[f"pet_egg_{kind}{c}"]
             tiles.append(render(m.els, m.atlas, yaw=325, pitch=18, scale=13, size=(260, 260), bg=(46, 58, 46, 255)))
+    for kind in ("farm", "golden"):
+        m = by[f"pet_egg_{kind}_shell"]
+        tiles.append(render(m.els, m.atlas, yaw=325, pitch=18, scale=20, size=(260, 260), bg=(46, 58, 46, 255)))
     m = by["pet_nest"]
     tiles.append(render(m.els, m.atlas, yaw=215, pitch=30, scale=13, size=(260, 260), bg=(46, 58, 46, 255)))
     cols = 4
