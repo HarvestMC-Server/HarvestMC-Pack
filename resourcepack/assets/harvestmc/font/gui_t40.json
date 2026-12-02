@@ -1,0 +1,20 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 6,
+        "\ue2e1": -2
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/text/gui_t40.png",
+      "ascent": 0,
+      "height": 35,
+      "chars": [
+        "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ?/:.,!+-$"
+      ]
+    }
+  ]
+}

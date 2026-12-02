@@ -3,7 +3,25 @@
     {
       "type": "space",
       "advances": {
-        "\ue2f0": -12
+        "\ue2f0": -12,
+        "\ue2d0": 1,
+        "\ue2d1": 2,
+        "\ue2d2": 4,
+        "\ue2d3": 8,
+        "\ue2d4": 16,
+        "\ue2d5": 32,
+        "\ue2d6": 64,
+        "\ue2d7": 128,
+        "\ue2d8": 256,
+        "\ue2e0": -1,
+        "\ue2e1": -2,
+        "\ue2e2": -4,
+        "\ue2e3": -8,
+        "\ue2e4": -16,
+        "\ue2e5": -32,
+        "\ue2e6": -64,
+        "\ue2e7": -128,
+        "\ue2e8": -256
       }
     },
     {
@@ -31,6 +49,78 @@
       "ascent": 39,
       "chars": [
         "\ue203"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/coop_hens.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue204"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/coop_dress.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue205"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/coop_buy.png",
+      "height": 196,
+      "ascent": 39,
+      "chars": [
+        "\ue206"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/coop_demolish.png",
+      "height": 196,
+      "ascent": 39,
+      "chars": [
+        "\ue207"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/mirror_sunhat.png",
+      "height": 50,
+      "ascent": 0,
+      "chars": [
+        "\ue210"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/mirror_party.png",
+      "height": 48,
+      "ascent": 0,
+      "chars": [
+        "\ue211"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/mirror_bow.png",
+      "height": 50,
+      "ascent": 0,
+      "chars": [
+        "\ue212"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/mirror_scarf.png",
+      "height": 74,
+      "ascent": 0,
+      "chars": [
+        "\ue213"
       ]
     }
   ]

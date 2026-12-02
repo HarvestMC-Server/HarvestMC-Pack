@@ -458,6 +458,18 @@ def back_arrow(cv, x, y):
     sprite(cv, rows, {"#": hexc("#f6efe0")}, x, y)
 
 
+def door(cv, x, y):
+    """A tiny red barn door with a white frame and cross brace (Close), 9 x 9."""
+    rows = ["TTTTTTTTT", "TTRRRRRTT", "TRTRRRTRT", "TRRTRTRRT", "TRRRTRRRT", "TRRTRTRRT", "TRTRRRTRT", "TTRRRRRTT", "TTTTTTTTT"]
+    sprite(cv, rows, {"T": hexc("#f6efe0"), "R": hexc("#b93d29")}, x, y)
+
+
+def hammer(cv, x, y):
+    """A little hammer (Demolish), 7 x 8."""
+    rows = ["hhhhhhh", "Hhhhhhh", "hhhhhhh", "...w...", "...w...", "...w...", "...w...", "...W..."]
+    sprite(cv, rows, {"h": hexc("#9aa0ab"), "H": hexc("#e4e7ec"), "w": hexc("#c27a42"), "W": hexc("#7a4222")}, x, y)
+
+
 def cross(cv, x, y):
     rows = ["##...##", "###.###", ".#####.", "..###..", ".#####.", "###.###", "##...##"]
     sprite(cv, rows, {"#": hexc("#ef5040")}, x, y)
@@ -623,11 +635,11 @@ def paint(level):
     bx0, by0, bx1, by1 = 7, 107, 97, 125
     cv.rect(bx0, by0, bx1, by1, OUT)
     planks_horizontal(cv, bx0 + 1, by0 + 1, bx1 - 1, by1 - 1, SIGN + [hexc("#9c7040")], board=4, seed=12)
-    # three little boards: back (col 0), level (cols 1-3), demolish (col 4)
+    # three little boards: close (col 0, a barn door), level (cols 1-3), demolish (col 4, a hammer)
     for (x0, x1) in ((7, 25), (79, 97)):
         cv.frame(x0, by0, x1, by1, OUT)
-    back_arrow(cv, 12, 112)
-    cross(cv, 85, 112)
+    door(cv, 12, 112)
+    hammer(cv, 85, 112)
     text(cv, "LV", 29, 112, WHITE, hexc("#f3e4c8"))
     for i in range(3):
         star(cv, 44 + i * 11, 112, i < level)
