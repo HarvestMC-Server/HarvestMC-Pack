@@ -7,7 +7,8 @@ companion_<platform>, the face is -z (north), y=0 is the bottom.
     instagram  a selfie camera in sunset blocks, a white camera frame round its face, a like bubble off its corner
     tiktok     a black cube with glitch eyes split cyan and pink, the note on top and a note floating at its side
 
-In game each one glows in its platform's colour (the display's glowing outline) and is lit full-bright so it pops.
+Each one carries its glow in the model: see-through shells in its platform's colour round its outline (add_glow), and
+in game it is lit full-bright so it pops.
 Discord, YouTube, Instagram and TikTok carry their light painted in (shaded(), "shade": false). Geometry and paint are
 written here in code.
 
@@ -270,11 +271,15 @@ def twitch():
     bx(m, (-5, 2, -5), (5, 12, 5), {"up": steps(TOP, lambda x, y, z, f: 0.6 * (z + 5) / 10 + 0.4 * (x + 5) / 10, 2, 0.2, 2),
                                    "all": steps(SIDE, side_t, 2, 0.22, 3, over=bubble)}, skip=())
     def tail(u, v, f):
-        # u 0..2 from the left, v 0..2 down from the head: straight left side, slanted right side
+        # u 0..2 from the left, v 0..2 down from the head: straight left side, slanted right side; the same shape on
+        # its back (mirrored, a touch darker), so it doesn't vanish from behind now that it glows
         if f.face == "north":
             return C("#f0f0f4") if u < 2.0 - v + 0.25 else None
+        if f.face == "south":
+            return C("#d6d6dc") if (2.0 - u) < 2.0 - v + 0.25 else None
         return None
-    bx(m, (1.25, 0, -5), (3.25, 2, -4.75), {"north": Tex(tail, 0), "all": Tex(lambda u, v, f: None, 0)}, skip=("south", "up"))
+    bx(m, (1.25, 0, -5), (3.25, 2, -4.75), {"north": Tex(tail, 0), "south": Tex(tail, 0), "all": Tex(lambda u, v, f: None, 0)},
+       skip=("up",))
     return m
 
 
@@ -422,7 +427,7 @@ def discord():
         bx(m, (s * 2.5, 2.25, -6.75), (s * 4.0, 4.0, -5.0), paint(lambda u, v, f: "#ffffff" if f.face == "up" else "#eef0ff", SH), skip=())
 
         # grip feet
-        bx(m, (s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5), paint(lambda u, v, f: B if f.face == "up" else DARK, SH), skip=("down",))
+        bx(m, (s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5), paint(lambda u, v, f: B if f.face == "up" else DARK, SH), skip=())
 
     # the game pad: a dark bar with a white d-pad on the left and buttons on the right, two grips underneath
     def pad(u, v, f):
@@ -501,8 +506,8 @@ def tiktok():
         return "#25252c" if v < 6 else "#1f1f25"
     bx(m, (-5, 2, -5), (5, 12, 5), paint(body, SH), skip=())
 
-    bx(m, (1.0, 0.5, -3.5), (3.75, 2, 0.5), paint(lambda u, v, f: "#7ffaf6" if f.face == "up" else "#25f4ee", SH), skip=("down",))
-    bx(m, (-3.75, 0.5, -3.5), (-1.0, 2, 0.5), paint(lambda u, v, f: "#ff7d97" if f.face == "up" else "#fe2c55", SH), skip=("down",))
+    bx(m, (1.0, 0.5, -3.5), (3.75, 2, 0.5), paint(lambda u, v, f: "#7ffaf6" if f.face == "up" else "#25f4ee", SH), skip=())
+    bx(m, (-3.75, 0.5, -3.5), (-1.0, 2, 0.5), paint(lambda u, v, f: "#ff7d97" if f.face == "up" else "#fe2c55", SH), skip=())
 
     # the floating note at its right side: white in front, cyan peeking out up-left behind it, pink down-right
     NOTE3 = ["...##..", "...###.", "...#.##", "...#..#", "...#...", ".###...", "####...", ".##...."]
@@ -602,7 +607,7 @@ def youtube():
         bx(m, (s * 5, 2.75, -4.5), (s * 6.25, 4.25, -1.5), paint(lambda u, v, f: LIGHT if f.face == "up" else B, SH), skip=())
         bx(m, (s * 5.25, 2.5, -6.25), (s * 6.5, 4.0, -4.5), paint(lambda u, v, f: LIGHT if f.face == "up" else B, SH), skip=())
         bx(m, (s * 5.25, 2.0, -7.5), (s * 6.75, 4.25, -6.25), paint(lambda u, v, f: "#ffffff" if f.face == "up" else "#f0f0f4", SH), skip=())
-        bx(m, (s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5), paint(lambda u, v, f: "#3a3a42" if f.face == "up" else "#2b2b31", SH), skip=("down",))
+        bx(m, (s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5), paint(lambda u, v, f: "#3a3a42" if f.face == "up" else "#2b2b31", SH), skip=())
 
     # the SUBSCRIBED button: a red pill with a white rim and white letters, lit along the top, a darker lip below
     BW, BH = 11.5, 2.5
@@ -699,7 +704,7 @@ def instagram():
 
     for s in (1, -1):
         bx(m, (s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5),
-           paint(lambda u, v, f: "#ffcf4a" if f.face == "up" else "#ffa722", SH), skip=("down",))
+           paint(lambda u, v, f: "#ffcf4a" if f.face == "up" else "#ffa722", SH), skip=())
     return m
 
 
@@ -712,6 +717,114 @@ GLOW = {"companion_twitch": (160, 90, 255), "companion_discord": (124, 134, 255)
         "companion_instagram": (255, 120, 200), "companion_tiktok": (40, 245, 240)}
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# The glow, built into the model (the game's own glowing outline is off): see-through shells in the platform's colour
+# round the parts that make its outline, like the coloured border round each one on the reference sheet. Each shell is
+# an "inverted hull": six planes round a part, each showing only its inward face, so from any side you see the planes
+# behind the part and never the ones in front; past the part's edge they make a ring. Three nested shells (GLOW_LAYERS)
+# fade it out in one-pixel steps: strongest (and whitest) close in, faint at the edge. Only the body and the parts that
+# stick well out of it get a shell (ears, antennas, feet, the tail, the like bubble, the note); bits that hug the body
+# or sit in front of the face would lay their ring over it as a haze. k shrinks the shells for small parts. Planes
+# that sit wholly inside the body can never be seen and are left out.
+GLOW_LAYERS = ((0.25, 142, 0.4), (0.5, 86, 0.1), (0.75, 51, 0.0), (1.0, 38, 0.0))   # margin, alpha, toward white
+
+
+def g(a, b, rot=None, k=1.0):
+    return {"a": a, "b": b, "rot": rot, "k": k}
+
+
+def _glow_parts():
+    parts = {
+        "companion_twitch": [g((-5, 2, -5), (5, 12, 5)), g((1.25, 0, -5), (3.25, 2, -4.75), k=0.6)],
+        "companion_discord": [g((-5, 2, -5), (5, 12, 5))],
+        "companion_youtube": [g((-5, 2, -5), (5, 11.5, 5))],
+        "companion_instagram": [g((-5, 2, -5), (5, 12, 5)),
+                                # the like bubble as a plus (its rounded corners) and its little tail
+                                g((4.5, 12.5, -4.25), (9.0, 14.5, -3.5), k=0.5), g((5.75, 11.25, -4.25), (7.75, 15.75, -3.5), k=0.5),
+                                g((5.25, 10.5, -4.25), (6.0, 11.25, -3.5), k=0.4)],
+        "companion_tiktok": [g((-5, 2, -5), (5, 12, 5)), g((1.0, 0.5, -3.5), (3.75, 2, 0.5), k=0.5),
+                             g((-3.75, 0.5, -3.5), (-1.0, 2, 0.5), k=0.5),
+                             # the floating note: its stem, flag and head
+                             g((7.75, 6.5, -2.5), (8.25, 10.0, -1.5), k=0.5), g((6.25, 8.0, -2.5), (7.75, 10.0, -1.5), k=0.5),
+                             g((7.75, 6.0, -2.5), (9.75, 7.5, -1.5), k=0.5)],
+    }
+    for s in (1, -1):
+        parts["companion_discord"] += [
+            g((s * 2.0, 12, -1.75), (s * 4.5, 13, 1.75), k=0.5), g((s * 2.5, 13, -1.25), (s * 4.0, 13.75, 1.25), k=0.5),
+            g((s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5), k=0.5)]
+        rot = ("z", s * 22.5, (s * 0.5, 12.25, 0))
+        parts["companion_youtube"] += [
+            g((s * 0.25, 12.25, -0.25), (s * 0.75, 16.0, 0.25), rot, k=0.5), g((s * 0.0, 16.0, -0.5), (s * 1.0, 17.0, 0.5), rot, k=0.5),
+            g((s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5), k=0.5)]
+        parts["companion_instagram"] += [g((s * 1.0, 0.5, -3.5), (s * 3.75, 2, 0.5), k=0.5)]
+    return parts
+
+
+GLOW_PARTS = _glow_parts()
+
+
+def _free_blocks(atlas, n, size=6):
+    """Top-left corners of n fully clear size x size blocks of the atlas, or None."""
+    import numpy as np
+    a = np.asarray(atlas.split()[3])
+    out = []
+    for y in range(0, atlas.height - size + 1, size):
+        for x in range(0, atlas.width - size + 1, size):
+            if not a[y:y + size, x:x + size].any():
+                out.append((x, y))
+                if len(out) == n:
+                    return out
+    return None
+
+
+def add_glow(m, color):
+    parts = GLOW_PARTS.get(m.name)
+    if not parts:
+        return
+    spots = _free_blocks(m.atlas, len(GLOW_LAYERS))
+    if spots is None:                                  # no room: double the atlas (the old one stays top left)
+        big = Image.new("RGBA", (m.atlas.width * 2, m.atlas.height * 2), (0, 0, 0, 0))
+        big.paste(m.atlas, (0, 0))
+        m.atlas = big
+        for e in m.els:
+            for fc in e["faces"].values():
+                fc["uv"] = [round(v / 2, 5) for v in fc["uv"]]
+        spots = _free_blocks(m.atlas, len(GLOW_LAYERS))
+    W = m.atlas.width
+    uvs = []
+    for (margin, alpha, white), (x, y) in zip(GLOW_LAYERS, spots):
+        c = mix(color, "#ffffff", white)
+        for i in range(6):
+            for j in range(6):
+                m.atlas.putpixel((x + i, y + j), c + (alpha,))
+        # sample the middle 2 x 2 of the 6 x 6 swatch so nothing bleeds in
+        uvs.append([round((x + 2) / W * 16, 5), round((y + 2) / W * 16, 5), round((x + 4) / W * 16, 5), round((y + 4) / W * 16, 5)])
+    (ba, bb) = parts[0]["a"], parts[0]["b"]
+    body = [min(ba[0], bb[0]) + 8, min(ba[1], bb[1]), min(ba[2], bb[2]) + 8, max(ba[0], bb[0]) + 8, max(ba[1], bb[1]), max(ba[2], bb[2]) + 8]
+
+    def hidden(f, t):
+        return all(body[i] + 0.01 < min(f[i], t[i]) and max(f[i], t[i]) < body[i + 3] - 0.01 for i in range(3))
+    for p in parts:
+        (ax, ay, az), (bx_, by, bz) = p["a"], p["b"]
+        x0, x1, y0, y1, z0, z1 = min(ax, bx_), max(ax, bx_), min(ay, by), max(ay, by), min(az, bz), max(az, bz)
+        for (margin, alpha, white), uv in zip(GLOW_LAYERS, uvs):
+            d = margin * p["k"]
+            X0, X1, Y0, Y1, Z0, Z1 = x0 - d + 8, x1 + d + 8, y0 - d, y1 + d, z0 - d + 8, z1 + d + 8
+            for face, f, t in (("north", (X0, Y0, Z1), (X1, Y1, Z1)), ("south", (X0, Y0, Z0), (X1, Y1, Z0)),
+                               ("east", (X0, Y0, Z0), (X0, Y1, Z1)), ("west", (X1, Y0, Z0), (X1, Y1, Z1)),
+                               ("up", (X0, Y0, Z0), (X1, Y0, Z1)), ("down", (X0, Y1, Z0), (X1, Y1, Z1))):
+                if not p["rot"] and hidden(f, t):
+                    continue
+                el = {"name": "glow", "from": [round(v, 3) for v in f], "to": [round(v, 3) for v in t], "shade": False,
+                      "faces": {face: {"uv": uv, "texture": "#0"}}}
+                if p["rot"]:
+                    axis, ang, (ox, oy, oz) = p["rot"]
+                    el["rotation"] = {"angle": -ang, "axis": axis, "origin": [round(ox + 8, 3), round(oy, 3), round(oz + 8, 3)]}
+                for v in el["from"] + el["to"]:
+                    assert -16 <= v <= 32, (m.name, v)
+                m.els.append(el)
+
+
 def build():
     out = []
     for fn in MODELS:
@@ -720,6 +833,7 @@ def build():
         if getattr(m, "flat", False):
             for e in m.els:
                 e["shade"] = False                  # painted light only (see shaded())
+        add_glow(m, GLOW[m.name])
         out.append(m)
     return out
 
@@ -747,6 +861,7 @@ def zrender(els, atlas, yaw=35, pitch=24, scale=9.0, size=(560, 560), bg=(0, 0, 
     col = np.zeros((H, W, 4), np.float32)
     col[...] = bg
     zb = np.full((H, W), -1e9, np.float32)
+    glass = []                                     # see-through faces, drawn after the solid ones
     for e in els:
         b = (*e["from"], *e["to"])
         R = org = None
@@ -789,14 +904,24 @@ def zrender(els, atlas, yaw=35, pitch=24, scale=9.0, size=(560, 560), bg=(0, 0, 
             tv = np.clip((v0 + t * (v1 - v0)).astype(int), min(v0, v1), max(v0, v1) - 1).astype(int)
             tex = A[tv.clip(0, aw - 1), tu.clip(0, aw - 1)]
             depth = dz[0] + s * (dz[1] - dz[0]) + t * (dz[3] - dz[0])
-            sub = zb[y0:y1, x0:x1]
-            ok = ins & (tex[..., 3] >= 128) & (depth > sub)
             k = 1.0 if e.get("shade") is False else 0.68 + 0.4 * max(0.0, float(n @ light))
             rgb_ = np.clip(tex[..., :3] * k, 0, 255)
+            sub = zb[y0:y1, x0:x1]
+            ok = ins & (tex[..., 3] >= 250) & (depth > sub)
             csub = col[y0:y1, x0:x1]
             csub[ok, :3] = rgb_[ok]
             csub[ok, 3] = 255
             sub[ok] = depth[ok]
+            soft = ins & (tex[..., 3] >= 8) & (tex[..., 3] < 250)
+            if soft.any():
+                glass.append((float(dz.mean()), y0, y1, x0, x1, soft, depth, rgb_, tex[..., 3] / 255.0))
+    for _, y0, y1, x0, x1, soft, depth, rgb_, a in sorted(glass, key=lambda g_: g_[0]):
+        sub = zb[y0:y1, x0:x1]
+        ok = soft & (depth > sub)
+        csub = col[y0:y1, x0:x1]
+        aa = a[ok][:, None]
+        csub[ok, :3] = csub[ok, :3] * (1 - aa) + rgb_[ok] * aa
+        csub[ok, 3] = csub[ok, 3] * (1 - a[ok]) + 255 * a[ok]
     img = Image.fromarray(col.astype(np.uint8), "RGBA")
     return img.resize(size, Image.LANCZOS)
 
@@ -835,14 +960,10 @@ def previews(models, dest):
         (x0, x1), (y0, y1), (z0, z1) = m.extents()
         span = max(x1 - x0, 0.75 * (y1 - y0), z1 - z0)   # tall bits (antennas) may reach up a little
         big = render(m.els, m.atlas, yaw=35, pitch=26, scale=180 / span, size=(cell, cell), ss=3)
-        if m.name in GLOW:
-            big = outline(big, GLOW[m.name], 9)
         sheet.alpha_composite(big, (i * cell, 120))
         d.text((i * cell + cell / 2, 120 + cell + 22), LABELS[m.name], font=font, fill=(255, 255, 255), anchor="mm")
         for k, yaw in enumerate((325, 205)):
             t = render(m.els, m.atlas, yaw=yaw, pitch=22, scale=96 / span, size=(180, 210), ss=3)
-            if m.name in GLOW:
-                t = outline(t, GLOW[m.name], 5)
             sheet.alpha_composite(t, (i * cell + 10 + k * 180, 120 + cell + 50))
         d.text((i * cell + cell / 2, 120 + cell + 50 + 220), "other side  /  back", font=small, fill=(200, 235, 205), anchor="mm")
     sheet.save(os.path.join(dest, "creator_companions.png"))
@@ -850,10 +971,6 @@ def previews(models, dest):
         (x0, x1), (y0, y1), (z0, z1) = m.extents()
         span = max(x1 - x0, 0.75 * (y1 - y0), z1 - z0)   # tall bits (antennas) may reach up a little
         img = render(m.els, m.atlas, yaw=35, pitch=26, scale=380 / span, size=(720, 720), bg=BG, ss=3)
-        if m.name in GLOW:
-            fg = render(m.els, m.atlas, yaw=35, pitch=26, scale=380 / span, size=(720, 720), ss=3)
-            img = Image.new("RGBA", (720, 720), BG)
-            img.alpha_composite(outline(fg, GLOW[m.name], 15))
         img.save(os.path.join(dest, m.name + ".png"))
     return os.path.join(dest, "creator_companions.png")
 
@@ -885,8 +1002,8 @@ def write_assets(out, models):
         for y in range(atlas.height):
             for x in range(atlas.width):
                 r_, g_, b_, a_ = apx[x, y]
-                if a_ not in (0, 255):
-                    apx[x, y] = (r_, g_, b_, 255) if a_ >= 128 else (0, 0, 0, 0)
+                if 0 < a_ < 8:                     # the glow keeps its see-through pixels; only dust is cleared
+                    apx[x, y] = (0, 0, 0, 0)
         atlas.save(os.path.join(a, "textures/item", f"{m.name}.png"))
         with open(os.path.join(a, "models/item", f"{m.name}.json"), "w") as f:
             json.dump({"textures": {"0": f"{NS}:item/{m.name}", "particle": f"{NS}:item/{m.name}"}, "elements": els,
