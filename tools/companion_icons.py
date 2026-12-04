@@ -127,7 +127,7 @@ def tiktok():
 
 
 def discord():
-    # our Discord Bot companion's face: a dark visor with two white oval eyes and pink cheeks
+    # our Discord Buddy companion's face: a dark visor with two white oval eyes and pink cheeks
     img = tile("#5865f2", "#8a93f8", "#3c45b8", "#171b54")
     rows = [".########.",
             "##########",

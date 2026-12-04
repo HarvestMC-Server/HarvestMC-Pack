@@ -7,7 +7,7 @@ companion_<platform>, the face is -z (north), y=0 is the bottom.
     instagram  a selfie camera in sunset blocks, a white camera frame round its face, a like bubble off its corner
     tiktok     a black cube with glitch eyes split cyan and pink, the note on top and a note floating at its side
 
-Each one carries its glow in the model: see-through shells in its platform's colour round its outline (add_glow), and
+Each one carries its glow in the model: see-through shells in its platform's colours round its outline (add_glow), and
 in game it is lit full-bright so it pops.
 Discord, YouTube, Instagram and TikTok carry their light painted in (shaded(), "shade": false). Geometry and paint are
 written here in code.
@@ -270,16 +270,12 @@ def twitch():
         return "#fbfbfd"
     bx(m, (-5, 2, -5), (5, 12, 5), {"up": steps(TOP, lambda x, y, z, f: 0.6 * (z + 5) / 10 + 0.4 * (x + 5) / 10, 2, 0.2, 2),
                                    "all": steps(SIDE, side_t, 2, 0.22, 3, over=bubble)}, skip=())
-    def tail(u, v, f):
-        # u 0..2 from the left, v 0..2 down from the head: straight left side, slanted right side; the same shape on
-        # its back (mirrored, a touch darker), so it doesn't vanish from behind now that it glows
-        if f.face == "north":
-            return C("#f0f0f4") if u < 2.0 - v + 0.25 else None
-        if f.face == "south":
-            return C("#d6d6dc") if (2.0 - u) < 2.0 - v + 0.25 else None
-        return None
-    bx(m, (1.25, 0, -5), (3.25, 2, -4.75), {"north": Tex(tail, 0), "south": Tex(tail, 0), "all": Tex(lambda u, v, f: None, 0)},
-       skip=("up",))
+    # the tail: two solid white blocks stepping down from the bubble's bottom left (straight left side, one step on the
+    # right), flush with the face and a block deep, so it reads as a flat piece of the logo from every side
+    tail = {"north": solid("#f6f6f9"), "south": solid("#d6d6dc"), "down": solid("#c4c4cc"), "up": solid("#ffffff"),
+            "sides": solid("#e2e2e8")}
+    bx(m, (1.25, 1, -5), (3.25, 2, -4), tail, skip=("up",))
+    bx(m, (2.25, 0, -5), (3.25, 1, -4), tail, skip=("up",))
     return m
 
 
@@ -712,9 +708,14 @@ def instagram():
 MODELS = [twitch, discord, youtube, instagram, tiktok]
 LABELS = {"companion_twitch": "TWITCH", "companion_discord": "DISCORD", "companion_youtube": "YOUTUBE",
           "companion_instagram": "INSTAGRAM", "companion_tiktok": "TIKTOK"}
-# The glow round each one (in game: the display's glowing outline in this colour).
-GLOW = {"companion_twitch": (160, 90, 255), "companion_discord": (124, 134, 255), "companion_youtube": (255, 55, 65),
-        "companion_instagram": (255, 120, 200), "companion_tiktok": (40, 245, 240)}
+# The glow round each one, in its platform's colours from the bottom of the glow to the top (one colour = all one
+# colour): Twitch purple, Discord blurple, YouTube red, Instagram's sunset (orange low, purple high) and TikTok's cyan,
+# white and pink.
+GLOW = {"companion_twitch": ["#9146ff", "#a970ff"],
+        "companion_discord": ["#6f7bff", "#9aa4ff"],
+        "companion_youtube": ["#ff0022", "#ff2a44"],
+        "companion_instagram": ["#ffb13b", "#fa7e1e", "#e1306c", "#c13584", "#833ab4"],
+        "companion_tiktok": ["#fe2c55", "#ffffff", "#25f4ee"]}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -726,7 +727,8 @@ GLOW = {"companion_twitch": (160, 90, 255), "companion_discord": (124, 134, 255)
 # stick well out of it get a shell (ears, antennas, feet, the tail, the like bubble, the note); bits that hug the body
 # or sit in front of the face would lay their ring over it as a haze. k shrinks the shells for small parts. Planes
 # that sit wholly inside the body can never be seen and are left out.
-GLOW_LAYERS = ((0.25, 142, 0.4), (0.5, 86, 0.1), (0.75, 51, 0.0), (1.0, 38, 0.0))   # margin, alpha, toward white
+GLOW_LAYERS = ((0.125, 200, 0.55), (0.25, 160, 0.2), (0.5, 128, 0.0), (0.75, 98, 0.0), (1.0, 72, 0.0),
+               (1.25, 50, 0.0), (1.5, 33, 0.0), (1.75, 20, 0.0))   # margin, alpha, toward white
 
 
 def g(a, b, rot=None, k=1.0):
@@ -735,7 +737,8 @@ def g(a, b, rot=None, k=1.0):
 
 def _glow_parts():
     parts = {
-        "companion_twitch": [g((-5, 2, -5), (5, 12, 5)), g((1.25, 0, -5), (3.25, 2, -4.75), k=0.6)],
+        # the tail's shells reach as far as the body's, so the body's never hang in front of it
+        "companion_twitch": [g((-5, 2, -5), (5, 12, 5)), g((1.25, 1, -5), (3.25, 2, -4)), g((2.25, 0, -5), (3.25, 1, -4))],
         "companion_discord": [g((-5, 2, -5), (5, 12, 5))],
         "companion_youtube": [g((-5, 2, -5), (5, 11.5, 5))],
         "companion_instagram": [g((-5, 2, -5), (5, 12, 5)),
@@ -777,52 +780,122 @@ def _free_blocks(atlas, n, size=6):
     return None
 
 
-def add_glow(m, color):
+def _free_rect(atlas, w, h):
+    """The top-left corner of a fully clear w x h area of the atlas (on a 2-pixel grid), or None."""
+    import numpy as np
+    a = np.asarray(atlas.split()[3])
+    for y in range(0, atlas.height - h + 1, 2):
+        for x in range(0, atlas.width - w + 1, 2):
+            if not a[y:y + h, x:x + w].any():
+                return x, y
+    return None
+
+
+GLOW_ROWS = 32                                         # gradient rows in each strip (2 rows of padding above and below)
+
+
+def add_glow(m, stops):
     parts = GLOW_PARTS.get(m.name)
     if not parts:
         return
-    spots = _free_blocks(m.atlas, len(GLOW_LAYERS))
-    if spots is None:                                  # no room: double the atlas (the old one stays top left)
+    sw, sh = 6, GLOW_ROWS + 4
+    spot = _free_rect(m.atlas, sw * len(GLOW_LAYERS), sh)
+    while spot is None:                                # no room: double the atlas (the old one stays top left)
         big = Image.new("RGBA", (m.atlas.width * 2, m.atlas.height * 2), (0, 0, 0, 0))
         big.paste(m.atlas, (0, 0))
         m.atlas = big
         for e in m.els:
             for fc in e["faces"].values():
                 fc["uv"] = [round(v / 2, 5) for v in fc["uv"]]
-        spots = _free_blocks(m.atlas, len(GLOW_LAYERS))
+        spot = _free_rect(m.atlas, sw * len(GLOW_LAYERS), sh)
     W = m.atlas.width
-    uvs = []
-    for (margin, alpha, white), (x, y) in zip(GLOW_LAYERS, spots):
-        c = mix(color, "#ffffff", white)
-        for i in range(6):
-            for j in range(6):
-                m.atlas.putpixel((x + i, y + j), c + (alpha,))
-        # sample the middle 2 x 2 of the 6 x 6 swatch so nothing bleeds in
-        uvs.append([round((x + 2) / W * 16, 5), round((y + 2) / W * 16, 5), round((x + 4) / W * 16, 5), round((y + 4) / W * 16, 5)])
+    # the glow's height range, so the strip's top row is its top and its last row its bottom
+    out = max(l[0] for l in GLOW_LAYERS)
+    ylo = min(min(p["a"][1], p["b"][1]) - out * p["k"] for p in parts)
+    yhi = max(max(p["a"][1], p["b"][1]) + out * p["k"] for p in parts)
+    sx, sy = spot
+    strips = []
+    for i, (margin, alpha, white) in enumerate(GLOW_LAYERS):
+        x = sx + i * sw
+        for r in range(sh):
+            t = 1.0 - min(max(r - 2, 0), GLOW_ROWS - 1) / (GLOW_ROWS - 1)   # 1 at the top row, 0 at the bottom
+            even = [(k / max(1, len(stops) - 1), c_) for k, c_ in enumerate(stops)]
+            c = mix(ramp(even, t) if len(stops) > 1 else C(stops[0]), "#ffffff", white)
+            for j in range(sw):
+                m.atlas.putpixel((x + j, sy + r), tuple(c[:3]) + (alpha,))
+        strips.append(x)
+
+    def v_at(y):
+        """The atlas row (in model uv units) showing height y of the glow."""
+        t = (yhi - y) / (yhi - ylo)
+        return (sy + 2 + min(max(t, 0.0), 1.0) * (GLOW_ROWS - 1) + 0.5) / W * 16
+
     (ba, bb) = parts[0]["a"], parts[0]["b"]
     body = [min(ba[0], bb[0]) + 8, min(ba[1], bb[1]), min(ba[2], bb[2]) + 8, max(ba[0], bb[0]) + 8, max(ba[1], bb[1]), max(ba[2], bb[2]) + 8]
 
     def hidden(f, t):
         return all(body[i] + 0.01 < min(f[i], t[i]) and max(f[i], t[i]) < body[i + 3] - 0.01 for i in range(3))
-    for p in parts:
-        (ax, ay, az), (bx_, by, bz) = p["a"], p["b"]
-        x0, x1, y0, y1, z0, z1 = min(ax, bx_), max(ax, bx_), min(ay, by), max(ay, by), min(az, bz), max(az, bz)
-        for (margin, alpha, white), uv in zip(GLOW_LAYERS, uvs):
+
+    # The shells of one layer are merged into one: a plane inside another part's shell (or lying on the same plane as
+    # an earlier part's) is cut away there, so feet, tails and ears get a clean ring and no shell slices through them.
+    # face: (axis it faces along, which end of the box it's on, the two axes it spans)
+    FACES = {"north": (2, 1, (0, 1)), "south": (2, 0, (0, 1)), "east": (0, 0, (1, 2)), "west": (0, 1, (1, 2)),
+             "up": (1, 0, (0, 2)), "down": (1, 1, (0, 2))}
+    for (margin, alpha, white), strip in zip(GLOW_LAYERS, strips):
+        u0, u1 = round((strip + 2) / W * 16, 5), round((strip + 4) / W * 16, 5)
+        boxes = []
+        for p in parts:
+            (ax, ay, az), (bx_, by, bz) = p["a"], p["b"]
             d = margin * p["k"]
-            X0, X1, Y0, Y1, Z0, Z1 = x0 - d + 8, x1 + d + 8, y0 - d, y1 + d, z0 - d + 8, z1 + d + 8
-            for face, f, t in (("north", (X0, Y0, Z1), (X1, Y1, Z1)), ("south", (X0, Y0, Z0), (X1, Y1, Z0)),
-                               ("east", (X0, Y0, Z0), (X0, Y1, Z1)), ("west", (X1, Y0, Z0), (X1, Y1, Z1)),
-                               ("up", (X0, Y0, Z0), (X1, Y0, Z1)), ("down", (X0, Y1, Z0), (X1, Y1, Z1))):
-                if not p["rot"] and hidden(f, t):
-                    continue
-                el = {"name": "glow", "from": [round(v, 3) for v in f], "to": [round(v, 3) for v in t], "shade": False,
-                      "faces": {face: {"uv": uv, "texture": "#0"}}}
-                if p["rot"]:
-                    axis, ang, (ox, oy, oz) = p["rot"]
-                    el["rotation"] = {"angle": -ang, "axis": axis, "origin": [round(ox + 8, 3), round(oy, 3), round(oz + 8, 3)]}
-                for v in el["from"] + el["to"]:
-                    assert -16 <= v <= 32, (m.name, v)
-                m.els.append(el)
+            boxes.append(((min(ax, bx_) - d + 8, max(ax, bx_) + d + 8), (min(ay, by) - d, max(ay, by) + d),
+                          (min(az, bz) - d + 8, max(az, bz) + d + 8)))
+        for i, (p, box) in enumerate(zip(parts, boxes)):
+            for face, (axis, end, (pa, pb)) in FACES.items():
+                c = box[axis][end]
+                rects = [(box[pa][0], box[pa][1], box[pb][0], box[pb][1])]
+                for j, (q, other) in enumerate(zip(parts, boxes)):
+                    if j == i or q["rot"] != p["rot"]:
+                        continue
+                    lo, hi = other[axis]
+                    if lo + 1e-4 < c < hi - 1e-4 or (j < i and abs(c - other[axis][end]) < 1e-4):
+                        cut = (other[pa][0], other[pa][1], other[pb][0], other[pb][1])
+                        rects = [piece for r in rects for piece in _sub_rect(r, cut)]
+                for r in rects:
+                    f, t = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+                    f[axis] = t[axis] = c
+                    f[pa], t[pa], f[pb], t[pb] = r[0], r[1], r[2], r[3]
+                    if not p["rot"] and hidden(f, t):
+                        continue
+                    if face in ("up", "down"):
+                        uv = [u0, round(v_at(c) - 0.5 / W * 16, 5), u1, round(v_at(c) + 0.5 / W * 16, 5)]
+                    else:
+                        uv = [u0, round(v_at(t[1]), 5), u1, round(v_at(f[1]), 5)]   # top of the face = top of the strip
+                    el = {"name": "glow", "from": [round(v, 3) for v in f], "to": [round(v, 3) for v in t], "shade": False,
+                          "faces": {face: {"uv": uv, "texture": "#0"}}}
+                    if p["rot"]:
+                        axis_, ang, (ox, oy, oz) = p["rot"]
+                        el["rotation"] = {"angle": -ang, "axis": axis_, "origin": [round(ox + 8, 3), round(oy, 3), round(oz + 8, 3)]}
+                    for v in el["from"] + el["to"]:
+                        assert -16 <= v <= 32, (m.name, v)
+                    m.els.append(el)
+
+
+def _sub_rect(r, k):
+    """Rectangle r = (a0, a1, b0, b1) less rectangle k, as up to four rectangles."""
+    (a0, a1, b0, b1), (c0, c1, d0, d1) = r, k
+    if c1 <= a0 or c0 >= a1 or d1 <= b0 or d0 >= b1:
+        return [r]
+    out = []
+    if c0 > a0:
+        out.append((a0, c0, b0, b1))
+    if c1 < a1:
+        out.append((c1, a1, b0, b1))
+    m0, m1 = max(a0, c0), min(a1, c1)
+    if d0 > b0:
+        out.append((m0, m1, b0, d0))
+    if d1 < b1:
+        out.append((m0, m1, d1, b1))
+    return [o for o in out if o[1] - o[0] > 1e-4 and o[3] - o[2] > 1e-4]
 
 
 def build():
