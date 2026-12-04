@@ -1,6 +1,6 @@
 """Farm HUD in the top-left corner, the pause menu, and no hearts/hunger/armour bars.
 
-HUD: a portrait frame (the plugin puts the player's own skin face in it), a plank sign with three rows (name, farm,
+HUD: a portrait frame with a little farm picture painted inside it (farm_portrait.py), a plank sign with three rows (name, farm,
 money) and a little hanging tag for the season. It is drawn in the style of the logo sign: warm planks, a gold rim,
 leaves and wheat.
 
@@ -8,9 +8,11 @@ How it gets to the corner: the plugin sends one boss bar per player, right after
 panel (glyphs of the harvestmc:farmhud fonts). A boss bar title is always centred, so a small change to the GUI text
 shader moves it. Every HUD glyph is coloured #01KKRR (its shadow #02KKRR):
   KK = how many boss bars are drawn above the HUD bar (each one is 19 GUI px lower), and
-  RR = the role: 0 art, 1 the player head, 2.. text colours (the shader swaps in the real colour, see PALETTE).
+  RR = the role: 0 art, 1 unused (an old player head: the shader keeps it off-screen), 2.. text colours (the
+  shader swaps in the real colour, see PALETTE).
 The plugin also parks the whole panel PARK px to the left of the bar, so a client without the shader (another game
-version) never sees it; the shader adds PARK back. The head is an 8x8 player-head text object, scaled x4 here.
+version) never sees it; the shader adds PARK back. No player heads: a mod can draw those with another shader, so
+they would never reach the frame; the picture is part of the frame glyph and looks the same everywhere.
 
 Positions below are GUI px from the top-left corner of the screen, as the shader leaves them. A glyph's top is
 drawn at 3 + 7 - ascent (the first boss bar title is drawn at y 3).
@@ -44,6 +46,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import farm_decor  # noqa: E402
 import farm_hotbar  # noqa: E402
+import farm_portrait  # noqa: E402
 
 PARK = 8192
 ROW_TOP = 3 + 7                       # glyph top = ROW_TOP - ascent
@@ -51,7 +54,7 @@ ROW_TOP = 3 + 7                       # glyph top = ROW_TOP - ascent
 # layout (GUI px)
 FRAME_XY = (2, 2)
 FRAME = 40
-HEAD_XY = (6, 6)                      # 8x8 head drawn x4 -> 32x32
+PORTRAIT = "barn"                     # the picture inside the frame (farm_portrait.KINDS)
 BOARD_X = 34                          # board body starts under the frame
 BOARD_TOP, BOARD_H = 5, 35            # band rows 5..39
 TEXT_X = 46
@@ -80,11 +83,10 @@ for i in range(14):                   # 1, 2, 4 ... 8192 and their negatives
     G_SPACE[1 << i] = chr(0xE100 + i)
     G_SPACE[-(1 << i)] = chr(0xE120 + i)
 
-# text colours by role (shader palette). 0 art, 1 head
+# text colours by role (shader palette). 0 art, 1 unused
 PALETTE = {2: "#FFD84A", 3: "#FBE8C6", 4: "#B4F07A", 5: "#FFA8D2", 6: "#FFD23F", 7: "#FF9F45", 8: "#A9DEFF",
            9: "#E9CFA6"}
 SHADOW = "#3A1B0A"
-HEAD_SCALE = 4
 
 # bottom pinning (see the top of this file)
 BOTTOM = 5000
@@ -289,9 +291,10 @@ def board_end():
 
 # ---------------------------------------------------------------------------------------------------------------
 # Portrait frame
-def frame():
+def frame(kind=None):
     cv = Canvas(FRAME + 1, FRAME + 1)
     n = FRAME
+    picture = farm_portrait.portrait(kind or PORTRAIT)          # 32 x 32, fills the inside of the 4 px rim
     for y in range(n):
         for x in range(n):
             ring = min(x, y, n - 1 - x, n - 1 - y)
@@ -308,7 +311,7 @@ def frame():
             elif ring == 4 and False:
                 c = OUT
             else:
-                continue                          # see-through: the head fills it, drawn before or after the frame
+                c = picture.getpixel((x - 4, y - 4))
             cv.put(x, y, c)
     # little rivets in the rim
     for (x, y) in ((2, 2), (n - 3, 2), (2, n - 3), (n - 3, n - 3)):
@@ -483,7 +486,7 @@ def clear(w, h):
 # Shaders
 GLSL_HUD = """
 // HarvestMC farm HUD (tools/farm_hud.py). The HUD boss bar's glyphs are coloured #01KKRR (their shadows #02KKRR):
-// KK = boss bars drawn above the HUD bar (19 px each), RR = role: 0 art, 1 the player head (8x8, drawn x%(scale)d),
+// KK = boss bars drawn above the HUD bar (19 px each), RR = role: 0 art, 1 an old player head (kept off-screen),
 // 2+ a text colour. The plugin parks the HUD %(park)d px left of the bar; it is moved back to the top-left here.
 // Glyphs drawn far below (design y 4000..6000) are pinned to the bottom edge instead (hm_anchor): the hotbar
 // decoration, and the pause menu's white title glyphs. The logo bar's title is #FFFEFn (n = which logo size): on a
@@ -526,14 +529,8 @@ void hm_hud(inout vec4 pos, inout vec4 color, vec2 uv) {
         if (d.y >= 3000.0) {
             v = hm_anchor(d, width, height, halfWidth);
         } else {
-            if (v.x > -%(guard)d.0) return;
+            if (v.x > -%(guard)d.0 || c.b == 1) return;
             v = d;
-            if (c.r == 1 && c.b == 1) {
-                // which corner of the 8x8 head this is, from where it sits (not its UVs, which change between
-                // versions), then the head is redrawn %(scale)dx as big inside the frame
-                vec2 f = clamp(floor((d - vec2(%(hx)d.0, %(hy)d.0)) / 8.0 + 0.5), 0.0, 1.0);
-                v = vec2(%(tx)d.0, %(ty)d.0) + %(scale)d.0 * 8.0 * f;
-            }
         }
         color = vec4(c.r == 2 ? HM_SHADOW : HM_PALETTE[c.b], color.a);
     }
@@ -554,10 +551,8 @@ def glsl_hud():
     pal = [vec3("#FFFFFF")] * n
     for k, v in PALETTE.items():
         pal[k] = vec3(v)
-    # the head glyph's top-left is at (its cursor, 2); the plugin puts the cursor at HEAD_XY[0]
     return GLSL_HUD % {"n": n, "palette": ", ".join(pal), "shadow": vec3(SHADOW), "park": PARK,
-                       "guard": PARK // 4, "scale": HEAD_SCALE, "hx": HEAD_XY[0], "hy": 2,
-                       "tx": HEAD_XY[0], "ty": HEAD_XY[1],
+                       "guard": PARK // 4,
                        "logos": len(LOGO_W), "logo_w": ", ".join("%d.0" % w for w in LOGO_W),
                        "reserve": HUD_RESERVE, "bottom": BOTTOM}
 
@@ -897,21 +892,6 @@ def previews(pieces, out, ascii_png):
     def width(s):
         return sum(widths.get(ch, 6) for ch in s)
 
-    def face():
-        """A made-up farmer face for the preview (the game shows the player's own skin)."""
-        im = Image.new("RGBA", (8, 8))
-        rows = ["hhhhhhhh", "hhhhhhhh", "hsssssshh"[:8], "sssssssss"[:8], "swbsswbs"[:8], "ssssssss",
-                "ssmmmmss", "ssssssss"]
-        cmap = {"h": hexc("#c8932f"), "s": hexc("#f0b98c"), "w": hexc("#ffffff"), "b": hexc("#3a5fb0"),
-                "m": hexc("#9a5a3a")}
-        for y, row in enumerate(rows):
-            for x, ch in enumerate(row):
-                im.putpixel((x, y), cmap[ch])
-        for x in range(8):
-            im.putpixel((x, 0), hexc("#e4c45a"))
-            im.putpixel((x, 1), hexc("#b5442e") if x not in (0, 7) else hexc("#e4c45a"))
-        return im
-
     def hud(name, farm, money, season, left, sidx):
         W = 260
         im = Image.new("RGBA", (W, 60), (0, 0, 0, 0))
@@ -933,7 +913,6 @@ def previews(pieces, out, ascii_png):
             x += w
         im.alpha_composite(pieces["tag_r"].im, (tag_end, TAG_PIECE_TOP))
         im.alpha_composite(pieces["frame"].im, FRAME_XY)
-        im.alpha_composite(face().resize((32, 32), Image.NEAREST), HEAD_XY)
         icons = icon_sheet()
         for row, nm in (("farm", "barn"), ("money", "coin"), ("season", ICONS[2 + sidx])):
             i = ICONS.index(nm)

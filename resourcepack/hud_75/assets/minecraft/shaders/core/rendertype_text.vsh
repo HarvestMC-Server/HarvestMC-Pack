@@ -17,7 +17,7 @@ out vec4 vertexColor;
 out vec2 texCoord0;
 
 // HarvestMC farm HUD (tools/farm_hud.py). The HUD boss bar's glyphs are coloured #01KKRR (their shadows #02KKRR):
-// KK = boss bars drawn above the HUD bar (19 px each), RR = role: 0 art, 1 the player head (8x8, drawn x4),
+// KK = boss bars drawn above the HUD bar (19 px each), RR = role: 0 art, 1 an old player head (kept off-screen),
 // 2+ a text colour. The plugin parks the HUD 8192 px left of the bar; it is moved back to the top-left here.
 // Glyphs drawn far below (design y 4000..6000) are pinned to the bottom edge instead (hm_anchor): the hotbar
 // decoration, and the pause menu's white title glyphs. The logo bar's title is #FFFEFn (n = which logo size): on a
@@ -60,14 +60,8 @@ void hm_hud(inout vec4 pos, inout vec4 color, vec2 uv) {
         if (d.y >= 3000.0) {
             v = hm_anchor(d, width, height, halfWidth);
         } else {
-            if (v.x > -2048.0) return;
+            if (v.x > -2048.0 || c.b == 1) return;
             v = d;
-            if (c.r == 1 && c.b == 1) {
-                // which corner of the 8x8 head this is, from where it sits (not its UVs, which change between
-                // versions), then the head is redrawn 4x as big inside the frame
-                vec2 f = clamp(floor((d - vec2(6.0, 2.0)) / 8.0 + 0.5), 0.0, 1.0);
-                v = vec2(6.0, 6.0) + 4.0 * 8.0 * f;
-            }
         }
         color = vec4(c.r == 2 ? HM_SHADOW : HM_PALETTE[c.b], color.a);
     }
