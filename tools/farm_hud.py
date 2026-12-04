@@ -15,9 +15,10 @@ version) never sees it; the shader adds PARK back. The head is an 8x8 player-hea
 Positions below are GUI px from the top-left corner of the screen, as the shader leaves them. A glyph's top is
 drawn at 3 + 7 - ascent (the first boss bar title is drawn at y 3).
 
-Hotbar: a wooden hotbar (vanilla sprites re-skinned) and, from the same HUD bar, one decoration glyph pinned to the
-bottom of the screen: grass and flowers along the top of the hotbar, hay bales, a chick, a sunflower and a bee
-(farm_decor.py). No experience or locator bar.
+Hotbar: chunky wooden slot boxes and a vine selection ring (vanilla sprites re-skinned) and, from the same HUD bar,
+one decoration glyph pinned to the bottom of the screen: a grassy rail with a strip of water along the top of the
+hotbar, a mossy planter of tulips in the middle, end posts, cherry trees, bees, a berry bush, a little wagon, a
+vine-covered offhand box (F) and a chest (E) (farm_hotbar.py). No experience or locator bar.
 
 Pause menu: grass-topped plank buttons, a light warm tint, and no title (the logo boss bar stays at the top). Instead
 the "Game Menu" title (lang menu.game) is a row of decoration glyphs that the shader pins to the bottom of the screen:
@@ -42,6 +43,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import farm_decor  # noqa: E402
+import farm_hotbar  # noqa: E402
 
 PARK = 8192
 ROW_TOP = 3 + 7                       # glyph top = ROW_TOP - ascent
@@ -87,7 +89,7 @@ HEAD_SCALE = 4
 # bottom pinning (see the top of this file)
 BOTTOM = 5000
 G_HOTBAR = "\ue060"                  # harvestmc:farmhud, design x HOTBAR_LX
-HOTBAR_LX = 4000 - farm_decor.DECO_W // 2
+HOTBAR_LX = 4000 - farm_hotbar.DECO_W // 2
 # pause menu (minecraft:default, lang key menu.game; its title is drawn at y PAUSE_TITLE_Y, centred)
 PAUSE_TITLE_Y = 40
 G_MEADOW, G_SCENE_L, G_SCENE_R = "\ue400", "\ue401", "\ue402"
@@ -306,7 +308,7 @@ def frame():
             elif ring == 4 and False:
                 c = OUT
             else:
-                c = INSIDE
+                continue                          # see-through: the head fills it, drawn before or after the frame
             cv.put(x, y, c)
     # little rivets in the rim
     for (x, y) in ((2, 2), (n - 3, 2), (2, n - 3), (n - 3, n - 3)):
@@ -527,9 +529,10 @@ void hm_hud(inout vec4 pos, inout vec4 color, vec2 uv) {
             if (v.x > -%(guard)d.0) return;
             v = d;
             if (c.r == 1 && c.b == 1) {
-                vec2 t = uv * 64.0;
-                vec2 f = vec2((t.x >= 32.0 ? t.x - 40.0 : t.x - 8.0) / 8.0, (t.y - 8.0) / 8.0);
-                v += (%(scale)d.0 - 1.0) * 8.0 * f + vec2(%(hx)d.0, %(hy)d.0);
+                // which corner of the 8x8 head this is, from where it sits (not its UVs, which change between
+                // versions), then the head is redrawn %(scale)dx as big inside the frame
+                vec2 f = clamp(floor((d - vec2(%(hx)d.0, %(hy)d.0)) / 8.0 + 0.5), 0.0, 1.0);
+                v = vec2(%(tx)d.0, %(ty)d.0) + %(scale)d.0 * 8.0 * f;
             }
         }
         color = vec4(c.r == 2 ? HM_SHADOW : HM_PALETTE[c.b], color.a);
@@ -553,7 +556,8 @@ def glsl_hud():
         pal[k] = vec3(v)
     # the head glyph's top-left is at (its cursor, 2); the plugin puts the cursor at HEAD_XY[0]
     return GLSL_HUD % {"n": n, "palette": ", ".join(pal), "shadow": vec3(SHADOW), "park": PARK,
-                       "guard": PARK // 4, "scale": HEAD_SCALE, "hx": 0, "hy": HEAD_XY[1] - 2,
+                       "guard": PARK // 4, "scale": HEAD_SCALE, "hx": HEAD_XY[0], "hy": 2,
+                       "tx": HEAD_XY[0], "ty": HEAD_XY[1],
                        "logos": len(LOGO_W), "logo_w": ", ".join("%d.0" % w for w in LOGO_W),
                        "reserve": HUD_RESERVE, "bottom": BOTTOM}
 
@@ -795,7 +799,7 @@ def write_assets(out):
     for row, top in ICON_ROWS.items():
         bitmap("icons", top, ["".join(G_ICON[row][n] for n in ICONS)], 10)
     # the hotbar decoration: its bottom row is the screen bottom
-    deco = farm_decor.hotbar_deco()
+    deco = farm_hotbar.deco()
     pin(deco)
     save(out, f"{tex}/hotbar.png", deco)
     bitmap("hotbar", BOTTOM - deco.height, [G_HOTBAR], deco.height)
@@ -815,10 +819,10 @@ def write_assets(out):
     save(out, f"{hud_dir}/experience_bar_background.png", clear(182, 5))
     save(out, f"{hud_dir}/experience_bar_progress.png", clear(182, 5))
     save(out, f"{hud_dir}/locator_bar_background.png", clear(12, 5))
-    save(out, f"{hud_dir}/hotbar.png", farm_decor.hotbar())
-    save(out, f"{hud_dir}/hotbar_selection.png", farm_decor.hotbar_selection())
-    save(out, f"{hud_dir}/hotbar_offhand_left.png", farm_decor.offhand(False))
-    save(out, f"{hud_dir}/hotbar_offhand_right.png", farm_decor.offhand(True))
+    save(out, f"{hud_dir}/hotbar.png", farm_hotbar.slots())
+    save(out, f"{hud_dir}/hotbar_selection.png", farm_hotbar.selection())
+    save(out, f"{hud_dir}/hotbar_offhand_left.png", farm_hotbar.offhand(False))
+    save(out, f"{hud_dir}/hotbar_offhand_right.png", farm_hotbar.offhand(True))
 
     # pause menu
     for kind, border in (("normal", 3), ("highlighted", 3), ("disabled", 1)):
@@ -1006,12 +1010,12 @@ def previews(pieces, out, ascii_png):
         bg.alpha_composite(hud("Soy_sauce3", "Soy_sauce3 Farm", "$12.4K", name, left, season), (0, 0))
         # hotbar: sprite, then (same layer) the decoration glyph, then the selection and the items above it
         hx, hy = half - 91, gh - 22
-        bg.alpha_composite(farm_decor.hotbar(), (hx, hy))
-        deco = farm_decor.hotbar_deco()
+        bg.alpha_composite(farm_hotbar.slots(), (hx, hy))
+        deco = farm_hotbar.deco()
         layer = Image.new("RGBA", (gw, gh))
-        layer.alpha_composite(deco, (half - farm_decor.DECO_W // 2, gh - farm_decor.DECO_H))
+        layer.alpha_composite(deco, (half - farm_hotbar.DECO_W // 2, gh - farm_hotbar.DECO_H))
         bg.alpha_composite(layer)
-        bg.alpha_composite(farm_decor.hotbar_selection(), (hx - 1 + 20 * selected, hy - 1))
+        bg.alpha_composite(farm_hotbar.selection(), (hx - 1 + 20 * selected, hy - 1))
         for i, kind in enumerate(["hoe", "seeds", "carrot", "wheat", None, "apple", None, None, None]):
             if kind:
                 bg.alpha_composite(item(kind), (hx + 3 + 20 * i, hy + 3))
@@ -1020,7 +1024,7 @@ def previews(pieces, out, ascii_png):
 
     for gw, gh, tag in ((640, 360, "1080p_gui3"), (480, 270, "1080p_gui4")):
         game(gw, gh).resize((gw * s, gh * s), Image.NEAREST).save(os.path.join(out, f"ingame_{tag}.png"))
-    close = game(480, 270, 1, 3).crop((240 - 130, 270 - 70, 240 + 130, 270))
+    close = game(480, 270, 1, 3).crop((240 - 134, 270 - 64, 240 + 134, 270))
     close.resize((close.width * 5, close.height * 5), Image.NEAREST).save(os.path.join(out, "hotbar_closeup.png"))
     # close-up of all four tags
     tiles = Image.new("RGBA", (180 * 2, 62 * 2), (52, 128, 140, 255))

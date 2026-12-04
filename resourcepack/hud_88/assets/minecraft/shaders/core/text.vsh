@@ -72,9 +72,10 @@ void hm_hud(inout vec4 pos, inout vec4 color, vec2 uv) {
             if (v.x > -2048.0) return;
             v = d;
             if (c.r == 1 && c.b == 1) {
-                vec2 t = uv * 64.0;
-                vec2 f = vec2((t.x >= 32.0 ? t.x - 40.0 : t.x - 8.0) / 8.0, (t.y - 8.0) / 8.0);
-                v += (4.0 - 1.0) * 8.0 * f + vec2(0.0, 4.0);
+                // which corner of the 8x8 head this is, from where it sits (not its UVs, which change between
+                // versions), then the head is redrawn 4x as big inside the frame
+                vec2 f = clamp(floor((d - vec2(6.0, 2.0)) / 8.0 + 0.5), 0.0, 1.0);
+                v = vec2(6.0, 6.0) + 4.0 * 8.0 * f;
             }
         }
         color = vec4(c.r == 2 ? HM_SHADOW : HM_PALETTE[c.b], color.a);

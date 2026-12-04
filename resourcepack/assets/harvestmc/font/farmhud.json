@@ -225,8 +225,8 @@
     {
       "type": "bitmap",
       "file": "harvestmc:font/farmhud/hotbar.png",
-      "ascent": -4938,
-      "height": 52,
+      "ascent": -4934,
+      "height": 56,
       "chars": [
         "\ue060"
       ]
