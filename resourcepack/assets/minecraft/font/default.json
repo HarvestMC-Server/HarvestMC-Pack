@@ -23,6 +23,21 @@
       "chars": [
         "\ue3f0"
       ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\ue3f8": -1
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/logo.png",
+      "height": 36,
+      "ascent": 35,
+      "chars": [
+        "\ue3f4\ue3f5\ue3f6\ue3f7"
+      ]
     }
   ]
 }

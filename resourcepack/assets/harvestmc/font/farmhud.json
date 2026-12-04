@@ -1,0 +1,226 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue12d": -8192,
+        "\ue12c": -4096,
+        "\ue12b": -2048,
+        "\ue12a": -1024,
+        "\ue129": -512,
+        "\ue128": -256,
+        "\ue127": -128,
+        "\ue126": -64,
+        "\ue125": -32,
+        "\ue124": -16,
+        "\ue123": -8,
+        "\ue122": -4,
+        "\ue121": -2,
+        "\ue120": -1,
+        "\ue100": 1,
+        "\ue101": 2,
+        "\ue102": 4,
+        "\ue103": 8,
+        "\ue104": 16,
+        "\ue105": 32,
+        "\ue106": 64,
+        "\ue107": 128,
+        "\ue108": 256,
+        "\ue109": 512,
+        "\ue10a": 1024,
+        "\ue10b": 2048,
+        "\ue10c": 4096,
+        "\ue10d": 8192
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/frame.png",
+      "ascent": 8,
+      "height": 41,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/end.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/board_1.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue010"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_1.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue020"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/board_2.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_2.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue021"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/board_4.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue012"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_4.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue022"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/board_8.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_8.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue023"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/board_16.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_16.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue024"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/board_32.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_32.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue025"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/board_64.png",
+      "ascent": 10,
+      "height": 46,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_64.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue026"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_l.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/tag_r.png",
+      "ascent": -28,
+      "height": 18,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/icons.png",
+      "ascent": -8,
+      "height": 10,
+      "chars": [
+        "\ue030\ue031\ue032\ue033\ue034\ue035"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/icons.png",
+      "ascent": -18,
+      "height": 10,
+      "chars": [
+        "\ue040\ue041\ue042\ue043\ue044\ue045"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/icons.png",
+      "ascent": -33,
+      "height": 10,
+      "chars": [
+        "\ue050\ue051\ue052\ue053\ue054\ue055"
+      ]
+    }
+  ]
+}

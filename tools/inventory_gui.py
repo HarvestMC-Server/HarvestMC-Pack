@@ -708,8 +708,13 @@ def write_assets(out):
     for lang in sorted(set(LANGS)):
         path = os.path.join(out, f"assets/minecraft/lang/{lang}.json")
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        data = {}
+        if os.path.exists(path):              # keep other tools' keys (farm_hud.py: menu.game)
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        data["container.crafting"] = title
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"container.crafting": title}, f)
+            json.dump(data, f)
     return cv
 
 
