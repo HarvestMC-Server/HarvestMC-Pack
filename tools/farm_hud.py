@@ -15,17 +15,33 @@ version) never sees it; the shader adds PARK back. The head is an 8x8 player-hea
 Positions below are GUI px from the top-left corner of the screen, as the shader leaves them. A glyph's top is
 drawn at 3 + 7 - ascent (the first boss bar title is drawn at y 3).
 
-Pause menu: wooden buttons, a warm see-through background and the logo instead of the "Game Menu" title.
+Hotbar: a wooden hotbar (vanilla sprites re-skinned) and, from the same HUD bar, one decoration glyph pinned to the
+bottom of the screen: grass and flowers along the top of the hotbar, hay bales, a chick, a sunflower and a bee
+(farm_decor.py). No experience or locator bar.
+
+Pause menu: grass-topped plank buttons, a light warm tint, and no title (the logo boss bar stays at the top). Instead
+the "Game Menu" title (lang menu.game) is a row of decoration glyphs that the shader pins to the bottom of the screen:
+hay bales and chicks in the left corner, a fence, sunflowers and a bunny in the right one, and a meadow along the
+bottom edge.
+
+Bottom pinning: glyphs drawn far below the screen (design y 4000..6000) are moved to the bottom edge, design y 5000 =
+the screen bottom; design x below 3000 counts from the left edge, 3000..5000 from the centre (4000) and 5000 and up
+from the right edge (8000). HUD glyphs use the HUD's design x (after PARK); the pause menu's (plain white) glyphs
+are counted from the title's centre + 4000.
 
 Standalone: python3 farm_hud.py <out dir> [--previews <dir> --ascii <vanilla ascii.png>]. Writes assets, fonts,
-shaders (overlays hud_75 for 1.21.11 and hud_88 for 26.2) and merges pack.mcmeta, assets/minecraft/font/default.json
-and the lang files already in <out dir>. Original art, painted in code; needs Pillow.
+shaders (overlays hud_75 for 1.21.11, hud_88 for 26.2 and hud_97 for 26.3) and merges pack.mcmeta,
+assets/minecraft/font/default.json and the lang files already in <out dir>. Original art, painted in code; needs
+Pillow.
 """
 import json
 import os
 import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import farm_decor  # noqa: E402
 
 PARK = 8192
 ROW_TOP = 3 + 7                       # glyph top = ROW_TOP - ascent
@@ -68,10 +84,19 @@ PALETTE = {2: "#FFD84A", 3: "#FBE8C6", 4: "#B4F07A", 5: "#FFA8D2", 6: "#FFD23F",
 SHADOW = "#3A1B0A"
 HEAD_SCALE = 4
 
-# pause menu title (minecraft:default, lang key menu.game)
-G_TITLE = ""
-G_TITLE_GAP = ""
-TITLE_ASCENT = 35                     # 36 px logo whose top sits 12 px from the screen top (title y 40)
+# bottom pinning (see the top of this file)
+BOTTOM = 5000
+G_HOTBAR = "\ue060"                  # harvestmc:farmhud, design x HOTBAR_LX
+HOTBAR_LX = 4000 - farm_decor.DECO_W // 2
+# pause menu (minecraft:default, lang key menu.game; its title is drawn at y PAUSE_TITLE_Y, centred)
+PAUSE_TITLE_Y = 40
+G_MEADOW, G_SCENE_L, G_SCENE_R = "\ue400", "\ue401", "\ue402"
+G_MENU_SPACE = {}
+for i in range(14):
+    G_MENU_SPACE[1 << i] = chr(0xE410 + i)
+    G_MENU_SPACE[-(1 << i)] = chr(0xE430 + i)
+MEADOW_TILES = 23                     # 23 x 128 px from the left edge (design x stays under 3000)
+OLD_TITLE = "\ue3f4\ue3f5\ue3f6\ue3f7\ue3f8"   # the old logo title, removed from minecraft:default
 
 
 def hexc(h, a=255):
@@ -434,55 +459,17 @@ def icon_sheet():
 # ---------------------------------------------------------------------------------------------------------------
 # Pause menu
 def button(kind):
-    """200 x 20 wooden plank button (nine-slice, border 3 like vanilla; 1 for the disabled one)."""
-    w, h = 200, 20
-    cv = Canvas(w, h)
-    if kind == "disabled":
-        wood = {"hi": hexc("#9b8b7c"), "light": hexc("#867666"), "base": hexc("#756657"), "grain": hexc("#685a4d"),
-                "dark": hexc("#55493f")}
-        edge = hexc("#2e2620")
-    else:
-        wood = PLANK if kind == "normal" else {"hi": hexc("#f6c06a"), "light": hexc("#dc9448"),
-                                               "base": hexc("#bd7536"), "grain": hexc("#a4622b"),
-                                               "dark": hexc("#83491d")}
-        edge = OUT
-    for y in range(h):
-        for x in range(w):
-            corner = min(x, w - 1 - x) + min(y, h - 1 - y)
-            if corner == 0:
-                continue
-            if x == 0 or y == 0 or x == w - 1 or y == h - 1:
-                c = edge
-            elif kind == "highlighted" and (x == 1 or y == 1 or x == w - 2 or y == h - 2):
-                c = RIM[4] if (y == 1 or x == 1) else RIM[3]
-            elif kind == "highlighted" and (x == 2 or y == 2 or x == w - 3 or y == h - 3):
-                c = RIM[2]
-            else:
-                r = y
-                if r == 1:
-                    c = wood["hi"]
-                elif r == 2:
-                    c = wood["light"]
-                elif r == h - 2:
-                    c = wood["dark"]
-                elif r in (4, 15):
-                    c = wood["grain"]
-                else:
-                    c = wood["base"]
-                if kind != "highlighted" and (x == 1 or x == w - 2) and 1 <= y <= h - 2:
-                    c = wood["dark"] if x == w - 2 else wood["light"]
-            cv.put(x, y, c)
-    return cv.im
+    return farm_decor.button(kind)
 
 
 def menu_background():
-    """In-game menu backdrop (tiled over the blurred world): a warm, see-through dusk tint."""
+    """In-game menu backdrop (tiled over the blurred world): a light warm tint, lighter than vanilla's 25% black."""
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = im.load()
     for y in range(16):
         for x in range(16):
             n = ((x * 7 + y * 13) % 5) - 2
-            px[x, y] = (34 + n, 18 + n, 8, 112)
+            px[x, y] = (40 + n, 22 + n, 10, 48)
     return im
 
 
@@ -496,34 +483,54 @@ GLSL_HUD = """
 // HarvestMC farm HUD (tools/farm_hud.py). The HUD boss bar's glyphs are coloured #01KKRR (their shadows #02KKRR):
 // KK = boss bars drawn above the HUD bar (19 px each), RR = role: 0 art, 1 the player head (8x8, drawn x%(scale)d),
 // 2+ a text colour. The plugin parks the HUD %(park)d px left of the bar; it is moved back to the top-left here.
-// The logo bar's title is #FFFEFn (n = which logo size): on a narrow screen it slides right (and only if it still
-// doesn't fit, shrinks) so it never sits under the HUD.
+// Glyphs drawn far below (design y 4000..6000) are pinned to the bottom edge instead (hm_anchor): the hotbar
+// decoration, and the pause menu's white title glyphs. The logo bar's title is #FFFEFn (n = which logo size): on a
+// narrow screen it slides right (and only if it still doesn't fit, shrinks) so it never sits under the HUD.
 const vec3 HM_PALETTE[%(n)d] = vec3[](%(palette)s);
 const vec3 HM_SHADOW = %(shadow)s;
 const float HM_LOGO_W[%(logos)d] = float[](%(logo_w)s);
 
+// design y %(bottom)d = the screen bottom; x below 3000 from the left edge, 3000..5000 from the centre (4000),
+// 5000 and up from the right edge (8000)
+vec2 hm_anchor(vec2 d, float width, float height, float halfWidth) {
+    float x = d.x < 3000.0 ? d.x : (d.x < 5000.0 ? halfWidth + d.x - 4000.0 : width - 8000.0 + d.x);
+    return vec2(x, d.y - %(bottom)d.0 + height);
+}
+
 void hm_hud(inout vec4 pos, inout vec4 color, vec2 uv) {
     ivec3 c = ivec3(round(color.rgb * 255.0));
     bool logo = c.r == 255 && c.g == 254 && c.b >= 240 && c.b < 240 + %(logos)d;
-    if (!logo && ((c.r != 1 && c.r != 2) || c.g > 31 || c.b >= %(n)d)) return;
+    bool white = c.r == 255 && c.g == 255 && c.b == 255;
+    bool marked = (c.r == 1 || c.r == 2) && c.g <= 31 && c.b < %(n)d;
+    if (!logo && !white && !marked) return;
     float sx = ProjMat[0][0];
     float sy = ProjMat[1][1];
     if (sx <= 0.0 || sy >= 0.0 || ProjMat[2][3] != 0.0) return;
     vec2 v = vec2((pos.x / pos.w + 1.0) / sx, (pos.y / pos.w - 1.0) / sy);
-    float halfWidth = floor(ceil(2.0 / sx - 0.01) * 0.5);
+    float width = ceil(2.0 / sx - 0.01);
+    float height = ceil(-2.0 / sy - 0.01);
+    float halfWidth = floor(width * 0.5);
     if (logo) {
         float w = HM_LOGO_W[c.b - 240];
         float s = clamp((2.0 * halfWidth - %(reserve)d.0 - 2.0) / w, 0.4, 1.0);
         float x = max(halfWidth, %(reserve)d.0 + w * s * 0.5);
         v = vec2(x + (v.x - halfWidth) * s, v.y * s);
         color = vec4(1.0, 1.0, 1.0, color.a);
+    } else if (white) {
+        if (v.y < 3000.0) return;
+        v = hm_anchor(vec2(v.x - halfWidth + 4000.0, v.y), width, height, halfWidth);
     } else {
-        if (v.x > -%(guard)d.0) return;
-        v += vec2(%(park)d.0 - halfWidth, -19.0 * float(c.g));
-        if (c.r == 1 && c.b == 1) {
-            vec2 t = uv * 64.0;
-            vec2 f = vec2((t.x >= 32.0 ? t.x - 40.0 : t.x - 8.0) / 8.0, (t.y - 8.0) / 8.0);
-            v += (%(scale)d.0 - 1.0) * 8.0 * f + vec2(%(hx)d.0, %(hy)d.0);
+        vec2 d = vec2(v.x + %(park)d.0 - halfWidth, v.y - 19.0 * float(c.g));
+        if (d.y >= 3000.0) {
+            v = hm_anchor(d, width, height, halfWidth);
+        } else {
+            if (v.x > -%(guard)d.0) return;
+            v = d;
+            if (c.r == 1 && c.b == 1) {
+                vec2 t = uv * 64.0;
+                vec2 f = vec2((t.x >= 32.0 ? t.x - 40.0 : t.x - 8.0) / 8.0, (t.y - 8.0) / 8.0);
+                v += (%(scale)d.0 - 1.0) * 8.0 * f + vec2(%(hx)d.0, %(hy)d.0);
+            }
         }
         color = vec4(c.r == 2 ? HM_SHADOW : HM_PALETTE[c.b], color.a);
     }
@@ -548,7 +555,7 @@ def glsl_hud():
     return GLSL_HUD % {"n": n, "palette": ", ".join(pal), "shadow": vec3(SHADOW), "park": PARK,
                        "guard": PARK // 4, "scale": HEAD_SCALE, "hx": 0, "hy": HEAD_XY[1] - 2,
                        "logos": len(LOGO_W), "logo_w": ", ".join("%d.0" % w for w in LOGO_W),
-                       "reserve": HUD_RESERVE}
+                       "reserve": HUD_RESERVE, "bottom": BOTTOM}
 
 
 SHADER_75 = """#version 330
@@ -627,8 +634,58 @@ void main() {
 }
 """
 
-OVERLAYS = [{"directory": "hud_75", "min_format": 75, "max_format": 75},
-            {"directory": "hud_88", "min_format": 88, "max_format": 88}]
+SHADER_97 = """#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#include <minecraft:fog.glsl>
+#include <minecraft:sample_lightmap.glsl>
+#endif
+
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
+
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec4 Color;
+layout(location = 2) in vec2 UV0;
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+layout(location = 3) in ivec2 UV2;
+#endif
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+uniform sampler2D Sampler2;
+layout(location = 0) out float sphericalVertexDistance;
+layout(location = 1) out float cylindricalVertexDistance;
+#endif
+
+layout(location = 2) out vec4 vertexColor;
+layout(location = 3) out vec2 texCoord0;
+#ifdef IS_GUI
+%(hud)s
+#endif
+
+void main() {
+    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+    sphericalVertexDistance = fog_spherical_distance(Position);
+    cylindricalVertexDistance = fog_cylindrical_distance(Position);
+    vertexColor = Color * sample_lightmap(Sampler2, UV2);
+#else
+    vertexColor = Color;
+#endif
+#ifdef IS_GUI
+    hm_hud(gl_Position, vertexColor, UV0);
+#endif
+    texCoord0 = UV0;
+}
+"""
+
+# one overlay per game version, each a copy of that version's vanilla text vertex shader plus hm_hud
+SHADERS = (("hud_75", 75, SHADER_75, "rendertype_text.vsh"),     # 1.21.11
+           ("hud_88", 88, SHADER_88, "text.vsh"),                # 26.2
+           ("hud_97", 97, SHADER_97, "text.vsh"))                # 26.3
+OVERLAYS = [{"directory": d, "min_format": f, "max_format": f} for d, f, _, _ in SHADERS]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -671,6 +728,47 @@ def read_json(out, path, default):
     return default
 
 
+def pin(im):
+    """Keeps a glyph's advance at its full width (a nearly clear pixel in the top-right corner)."""
+    if im.getpixel((im.width - 1, 0))[3] == 0:
+        im.putpixel((im.width - 1, 0), INVISIBLE)
+
+
+def menu_spaces(px):
+    out = []
+    n = abs(px)
+    for bit in range(13, -1, -1):
+        while n >= (1 << bit):
+            out.append(G_MENU_SPACE[(1 if px > 0 else -1) << bit])
+            n -= 1 << bit
+    return "".join(out)
+
+
+def pause_title(advance):
+    """The pause menu title: the corner scenes, then the meadow, pen back where it started (0 px wide)."""
+    s, pen = "", 0
+
+    def at(lx):                       # design x -> pen x (the title's centre is design x 4000)
+        nonlocal s, pen
+        s += menu_spaces(lx - 4000 - pen)
+        pen = lx - 4000
+
+    def glyph(ch):
+        nonlocal s, pen
+        s += ch
+        pen += advance[ch]
+
+    at(0)
+    glyph(G_SCENE_L)
+    at(8000 - farm_decor.SCENE_W)
+    glyph(G_SCENE_R)
+    for i in range(MEADOW_TILES):
+        at(128 * i)
+        glyph(G_MEADOW)
+    s += menu_spaces(-pen)
+    return s
+
+
 def write_assets(out):
     tex = "assets/harvestmc/textures/font/farmhud"
     pieces = {"frame": frame(), "end": board_end(), "tag_l": tag_cap(False), "tag_r": tag_cap(True)}
@@ -696,6 +794,11 @@ def write_assets(out):
     bitmap("tag_r", TAG_PIECE_TOP, [G_TAG_R], TAG_PIECE_H)
     for row, top in ICON_ROWS.items():
         bitmap("icons", top, ["".join(G_ICON[row][n] for n in ICONS)], 10)
+    # the hotbar decoration: its bottom row is the screen bottom
+    deco = farm_decor.hotbar_deco()
+    pin(deco)
+    save(out, f"{tex}/hotbar.png", deco)
+    bitmap("hotbar", BOTTOM - deco.height, [G_HOTBAR], deco.height)
     write_json(out, "assets/harvestmc/font/farmhud.json", {"providers": providers})
     for row, font in TEXT_FONTS.items():
         write_json(out, f"assets/harvestmc/font/{font}.json", {"providers": [
@@ -707,6 +810,15 @@ def write_assets(out):
         save(out, f"assets/minecraft/textures/gui/sprites/{name}.png", clear(9, 9))
     for name in HEARTS:
         save(out, f"assets/minecraft/textures/gui/sprites/hud/heart/{name}.png", clear(9, 9))
+    # nor experience or locator bar (the hotbar's grass sits there); a wooden hotbar
+    hud_dir = "assets/minecraft/textures/gui/sprites/hud"
+    save(out, f"{hud_dir}/experience_bar_background.png", clear(182, 5))
+    save(out, f"{hud_dir}/experience_bar_progress.png", clear(182, 5))
+    save(out, f"{hud_dir}/locator_bar_background.png", clear(12, 5))
+    save(out, f"{hud_dir}/hotbar.png", farm_decor.hotbar())
+    save(out, f"{hud_dir}/hotbar_selection.png", farm_decor.hotbar_selection())
+    save(out, f"{hud_dir}/hotbar_offhand_left.png", farm_decor.offhand(False))
+    save(out, f"{hud_dir}/hotbar_offhand_right.png", farm_decor.offhand(True))
 
     # pause menu
     for kind, border in (("normal", 3), ("highlighted", 3), ("disabled", 1)):
@@ -715,15 +827,26 @@ def write_assets(out):
         write_json(out, f"assets/minecraft/textures/gui/sprites/widget/{name}.png.mcmeta",
                    {"gui": {"scaling": {"type": "nine_slice", "width": 200, "height": 20, "border": border}}})
     save(out, "assets/minecraft/textures/gui/inworld_menu_background.png", menu_background())
+    # pause menu decorations: the title glyphs, pinned to the bottom corners and edge by the shader
+    menu_tex = "assets/harvestmc/textures/font/pause"
+    scenes = {G_SCENE_L: ("left", farm_decor.pause_left()), G_SCENE_R: ("right", farm_decor.pause_right()),
+              G_MEADOW: ("meadow", farm_decor.meadow())}
     font = read_json(out, "assets/minecraft/font/default.json", {"providers": []})
+    ours = set(OLD_TITLE) | set(scenes) | set(G_MENU_SPACE.values())
     font["providers"] = [p for p in font["providers"]
-                         if not (set(p.get("chars", [""])[0]) & set(G_TITLE) or G_TITLE_GAP in p.get("advances", {}))]
-    font["providers"].append({"type": "space", "advances": {G_TITLE_GAP: -1}})
-    font["providers"].append({"type": "bitmap", "file": "harvestmc:font/logo.png", "height": 36,
-                              "ascent": TITLE_ASCENT, "chars": [G_TITLE]})
+                         if not (set("".join(p.get("chars", []))) & ours or set(p.get("advances", {})) & ours)]
+    font["providers"].append({"type": "space", "advances": {ch: adv for adv, ch in sorted(G_MENU_SPACE.items())}})
+    for ch, (name, im) in scenes.items():
+        pin(im)
+        save(out, f"{menu_tex}/{name}.png", im)
+        # pinned with its bottom row on the screen bottom (the meadow 4 px lower, so no gap can show under it)
+        sink = 4 if ch == G_MEADOW else 0
+        top = BOTTOM - im.height + sink
+        font["providers"].append({"type": "bitmap", "file": f"harvestmc:font/pause/{name}.png", "height": im.height,
+                                  "ascent": PAUSE_TITLE_Y + 7 - top, "chars": [ch]})
     write_json(out, "assets/minecraft/font/default.json", font)
     lang_dir = os.path.join(out, "assets/minecraft/lang")
-    title = "§f" + G_TITLE_GAP.join(G_TITLE)
+    title = "\u00a7f" + pause_title({ch: im.width + 1 for ch, (_, im) in scenes.items()})
     for name in sorted(os.listdir(lang_dir)) if os.path.isdir(lang_dir) else []:
         if name.endswith(".json"):
             data = read_json(out, f"assets/minecraft/lang/{name}", {})
@@ -732,13 +855,14 @@ def write_assets(out):
 
     # shaders, one overlay per game version (each copies that version's vanilla shader and adds hm_hud)
     hud = glsl_hud()
-    for directory, src, path in (("hud_75", SHADER_75, "rendertype_text.vsh"), ("hud_88", SHADER_88, "text.vsh")):
+    for directory, _, src, path in SHADERS:
         full = os.path.join(out, directory, "assets/minecraft/shaders/core", path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         with open(full, "w", encoding="utf-8") as f:
             f.write(src % {"hud": hud})
     meta = read_json(out, "pack.mcmeta", {"pack": {"pack_format": 46, "description": "HarvestMC custom models and textures"}})
-    entries = [e for e in meta.get("overlays", {}).get("entries", []) if e.get("directory") not in ("hud_75", "hud_88")]
+    ours = [d for d, *_ in SHADERS]
+    entries = [e for e in meta.get("overlays", {}).get("entries", []) if e.get("directory") not in ours]
     meta["overlays"] = {"entries": entries + OVERLAYS}
     write_json(out, "pack.mcmeta", meta)
     return pieces
@@ -834,19 +958,70 @@ def previews(pieces, out, ascii_png):
         return bg
 
     s = 3
-    gw, gh = 480, 270
     seasons = [("Spring", "1d 17h"), ("Summer", "22h 40m"), ("Autumn", "6h 5m"), ("Winter", "41m")]
-    for i, (season, left) in enumerate(seasons):
+    logo_src = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_source.png")).convert("RGBA")
+
+    def item(kind):
+        """Placeholder items for the preview (simple shapes, not the game's textures)."""
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        d = farm_decor
+        if kind == "hoe":
+            for i in range(11):
+                d.put(im, 3 + i, 14 - i, hexc("#8a5a2b"))
+            for x in range(9, 15):
+                d.put(im, x, 2, hexc("#c8d0d8"))
+                d.put(im, x, 3, hexc("#8f99a3"))
+        elif kind == "carrot":
+            for i in range(9):
+                for k in range(max(1, 3 - i // 3)):
+                    d.put(im, 4 + i + k, 12 - i + k, hexc("#ff8a1e") if k else hexc("#e46a12"))
+            for (x, y) in ((13, 2), (12, 3), (14, 3), (13, 4), (15, 2)):
+                d.put(im, x, y, hexc("#4fae3a"))
+        elif kind == "wheat":
+            for k in (-3, 0, 3):
+                for y in range(3, 15):
+                    d.put(im, 8 + k + (y < 8) * (k // 3), y, hexc("#e8c05a") if y > 7 else hexc("#f2bf3a"))
+        elif kind == "seeds":
+            for (x, y) in ((5, 9), (8, 7), (10, 10), (7, 11), (11, 6)):
+                d.put(im, x, y, hexc("#4f9e2a"))
+                d.put(im, x + 1, y, hexc("#7cc84a"))
+        elif kind == "apple":
+            for y in range(4, 15):
+                for x in range(2, 14):
+                    if (x - 7.5) ** 2 + (y - 9.5) ** 2 < 30:
+                        d.put(im, x, y, hexc("#e8343c") if x > 5 else hexc("#ff6a6a"))
+            d.put(im, 8, 3, hexc("#6b3f0e"))
+            d.put(im, 9, 2, hexc("#4fae3a"))
+        return d.outline(im, (40, 20, 10, 255), pad=0)
+
+    def game(gw, gh, season=0, selected=1):
         bg = backdrop(gw, gh)
-        logo = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_source.png")).convert("RGBA")
         lw = LOGO_W[2]
         half = gw // 2
         sc = min(1.0, max(0.4, (2 * half - HUD_RESERVE - 2) / lw))
         cx = max(half, HUD_RESERVE + lw * sc / 2)
         size = (round(lw * sc), round(60 * sc))
-        bg.alpha_composite(logo.resize(size, Image.LANCZOS), (round(cx - size[0] / 2), round(1 * sc)))
-        bg.alpha_composite(hud("Soy_sauce3", "Soy_sauce3 Farm", "$12.4K", season, left, i), (0, 0))
-        bg.resize((gw * s, gh * s), Image.NEAREST).save(os.path.join(out, f"hud_{season.lower()}.png"))
+        bg.alpha_composite(logo_src.resize(size, Image.LANCZOS), (round(cx - size[0] / 2), round(1 * sc)))
+        name, left = seasons[season]
+        bg.alpha_composite(hud("Soy_sauce3", "Soy_sauce3 Farm", "$12.4K", name, left, season), (0, 0))
+        # hotbar: sprite, then (same layer) the decoration glyph, then the selection and the items above it
+        hx, hy = half - 91, gh - 22
+        bg.alpha_composite(farm_decor.hotbar(), (hx, hy))
+        deco = farm_decor.hotbar_deco()
+        layer = Image.new("RGBA", (gw, gh))
+        layer.alpha_composite(deco, (half - farm_decor.DECO_W // 2, gh - farm_decor.DECO_H))
+        bg.alpha_composite(layer)
+        bg.alpha_composite(farm_decor.hotbar_selection(), (hx - 1 + 20 * selected, hy - 1))
+        for i, kind in enumerate(["hoe", "seeds", "carrot", "wheat", None, "apple", None, None, None]):
+            if kind:
+                bg.alpha_composite(item(kind), (hx + 3 + 20 * i, hy + 3))
+        text(bg, hx + 3 + 20 * 1 + 11, hy + 3 + 9, "64", "#FFFFFF")
+        return bg
+
+    for gw, gh, tag in ((640, 360, "1080p_gui3"), (480, 270, "1080p_gui4")):
+        game(gw, gh).resize((gw * s, gh * s), Image.NEAREST).save(os.path.join(out, f"ingame_{tag}.png"))
+    close = game(480, 270, 1, 3).crop((240 - 130, 270 - 70, 240 + 130, 270))
+    close.resize((close.width * 5, close.height * 5), Image.NEAREST).save(os.path.join(out, "hotbar_closeup.png"))
     # close-up of all four tags
     tiles = Image.new("RGBA", (180 * 2, 62 * 2), (52, 128, 140, 255))
     for i, (season, left) in enumerate(seasons):
@@ -855,42 +1030,50 @@ def previews(pieces, out, ascii_png):
         tiles.alpha_composite(h.crop((0, 0, 180, 62)), ((i % 2) * 180, (i // 2) * 62))
     tiles.resize((tiles.width * 4, tiles.height * 4), Image.NEAREST).save(os.path.join(out, "hud_closeup.png"))
 
-    # pause menu
-    pw, ph = 427, 240
-    bg = backdrop(pw, ph)
-    tint = Image.new("RGBA", (pw, ph))
-    tile = menu_background()
-    for y in range(0, ph, 16):
-        for x in range(0, pw, 16):
-            tint.alpha_composite(tile, (x, y))
-    bg.alpha_composite(tint)
-    logo = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_source.png")).convert("RGBA")
-    lw = round(logo.width * 36 / logo.height)
-    bg.alpha_composite(logo.resize((lw, 36), Image.LANCZOS), ((pw - lw) // 2, 12))
+    # pause menu: the game blurred, the tint, the decorations pinned to the bottom, the buttons
+    from PIL import ImageFilter
     btn = {k: button(k) for k in ("normal", "highlighted", "disabled")}
 
-    def draw_button(x, y, w, label, kind="normal"):
-        src = btn[kind]
-        b = 3 if kind != "disabled" else 1
-        im = Image.new("RGBA", (w, 20))
-        im.alpha_composite(src.crop((0, 0, b, 20)), (0, 0))
-        mid = src.crop((b, 0, 200 - b, 20))
-        for xx in range(b, w - b, mid.width):
-            im.alpha_composite(mid.crop((0, 0, min(mid.width, w - b - xx), 20)), (xx, 0))
-        im.alpha_composite(src.crop((200 - b, 0, 200, 20)), (w - b, 0))
-        bg.alpha_composite(im, (x, y))
-        text(bg, x + (w - width(label)) // 2, y + 6, label, "#FFFFFF" if kind != "disabled" else "#A0A0A0")
+    def pause(gw, gh):
+        bg = game(gw, gh).filter(ImageFilter.GaussianBlur(2.5))
+        tint = Image.new("RGBA", (gw, gh))
+        tile = menu_background()
+        for y in range(0, gh, 16):
+            for x in range(0, gw, 16):
+                tint.alpha_composite(tile, (x, y))
+        bg.alpha_composite(tint)
 
-    y0 = ph // 4 + 8
-    cx = pw // 2
-    draw_button(cx - 102, y0, 204, "Back to Game", "highlighted")
-    rows = [("Advancements", "Statistics"), ("Send Feedback", "Report Bugs"), ("Options...", "Player Reporting")]
-    for r, (a, b) in enumerate(rows):
-        draw_button(cx - 102, y0 + 24 * (r + 1), 98, a)
-        draw_button(cx + 4, y0 + 24 * (r + 1), 98, b, "disabled" if r == 1 and False else "normal")
-    draw_button(cx - 102, y0 + 24 * 4, 204, "Disconnect")
-    bg.resize((pw * s, ph * s), Image.NEAREST).save(os.path.join(out, "pause_menu.png"))
+        def draw_button(x, y, w, label, kind="normal"):
+            src = btn[kind]
+            b = 3 if kind != "disabled" else 1
+            im = Image.new("RGBA", (w, 20))
+            im.alpha_composite(src.crop((0, 0, b, 20)), (0, 0))
+            mid = src.crop((b, 0, 200 - b, 20))
+            for xx in range(b, w - b, mid.width):
+                im.alpha_composite(mid.crop((0, 0, min(mid.width, w - b - xx), 20)), (xx, 0))
+            im.alpha_composite(src.crop((200 - b, 0, 200, 20)), (w - b, 0))
+            bg.alpha_composite(im, (x, y))
+            text(bg, x + (w - width(label)) // 2, y + 6, label, "#FFFFFF" if kind != "disabled" else "#A0A0A0")
 
+        y0 = (gh - 120) // 4 + 4
+        cx = gw // 2
+        draw_button(cx - 102, y0, 204, "Back to Game", "highlighted")
+        rows = [("Advancements", "Statistics"), ("Send Feedback", "Report Bugs"), ("Options...", "Player Reporting")]
+        for r, (a, b) in enumerate(rows):
+            draw_button(cx - 102, y0 + 24 * (r + 1), 98, a)
+            draw_button(cx + 4, y0 + 24 * (r + 1), 98, b)
+        draw_button(cx - 102, y0 + 24 * 4, 204, "Disconnect")
+        deco = Image.new("RGBA", (gw, gh))
+        deco.alpha_composite(farm_decor.pause_left(), (0, gh - farm_decor.SCENE_H))
+        deco.alpha_composite(farm_decor.pause_right(), (gw - farm_decor.SCENE_W, gh - farm_decor.SCENE_H))
+        m = farm_decor.meadow()
+        for x in range(0, gw, 128):
+            deco.alpha_composite(m, (x, gh - m.height + 4)) if gh - m.height + 4 >= 0 else None
+        bg.alpha_composite(deco)
+        return bg
+
+    for gw, gh, tag in ((640, 360, "1080p_gui3"), (480, 270, "1080p_gui4")):
+        pause(gw, gh).resize((gw * s, gh * s), Image.NEAREST).save(os.path.join(out, f"pause_{tag}.png"))
 
 if __name__ == "__main__":
     pcs = write_assets(sys.argv[1])

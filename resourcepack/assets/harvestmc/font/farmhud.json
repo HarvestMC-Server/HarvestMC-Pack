@@ -221,6 +221,15 @@
       "chars": [
         "\ue050\ue051\ue052\ue053\ue054\ue055"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/farmhud/hotbar.png",
+      "ascent": -4938,
+      "height": 52,
+      "chars": [
+        "\ue060"
+      ]
     }
   ]
 }

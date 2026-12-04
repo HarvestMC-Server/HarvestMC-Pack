@@ -27,16 +27,61 @@
     {
       "type": "space",
       "advances": {
-        "\ue3f8": -1
+        "\ue43d": -8192,
+        "\ue43c": -4096,
+        "\ue43b": -2048,
+        "\ue43a": -1024,
+        "\ue439": -512,
+        "\ue438": -256,
+        "\ue437": -128,
+        "\ue436": -64,
+        "\ue435": -32,
+        "\ue434": -16,
+        "\ue433": -8,
+        "\ue432": -4,
+        "\ue431": -2,
+        "\ue430": -1,
+        "\ue410": 1,
+        "\ue411": 2,
+        "\ue412": 4,
+        "\ue413": 8,
+        "\ue414": 16,
+        "\ue415": 32,
+        "\ue416": 64,
+        "\ue417": 128,
+        "\ue418": 256,
+        "\ue419": 512,
+        "\ue41a": 1024,
+        "\ue41b": 2048,
+        "\ue41c": 4096,
+        "\ue41d": 8192
       }
     },
     {
       "type": "bitmap",
-      "file": "harvestmc:font/logo.png",
-      "height": 36,
-      "ascent": 35,
+      "file": "harvestmc:font/pause/left.png",
+      "height": 88,
+      "ascent": -4865,
       "chars": [
-        "\ue3f4\ue3f5\ue3f6\ue3f7"
+        "\ue401"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/pause/right.png",
+      "height": 88,
+      "ascent": -4865,
+      "chars": [
+        "\ue402"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/pause/meadow.png",
+      "height": 18,
+      "ascent": -4939,
+      "chars": [
+        "\ue400"
       ]
     }
   ]
