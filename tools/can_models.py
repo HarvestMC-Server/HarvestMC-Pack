@@ -230,8 +230,8 @@ TP_M = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)
 TP_SCALE, TP_OFF = 0.75, (0.0, 0.0, 0.5)
 # First person (display space: +x right, +y up, -z ahead): the spout ahead turned FP_YAW to the left, the top tipped
 # FP_TIP towards you, the can's middle at FP_AT (display pixels from where vanilla puts a sword's grip)
-FP_YAW, FP_TIP, FP_SCALE = 25, 50, 1.25
-FP_AT = (-2.5, -2.0, -2.0)
+FP_YAW, FP_TIP, FP_SCALE = 25, 50, 0.85
+FP_AT = (2.0, 0.5, -1.0)
 # Inventory: like the reference picture, the front and a little of the handle side, tipped to look into the top
 GUI_SPIN, GUI_TIP = 22, 40
 
