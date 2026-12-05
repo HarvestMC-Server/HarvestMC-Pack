@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/mill_glow_wheat"
+  },
+  "oversized_in_gui": true
+}

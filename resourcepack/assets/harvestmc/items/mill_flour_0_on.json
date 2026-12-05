@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/mill_flour_0_on"
+  },
+  "oversized_in_gui": true
+}

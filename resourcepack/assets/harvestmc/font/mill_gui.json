@@ -1,0 +1,19 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue2f0": -12
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/mill.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue400"
+      ]
+    }
+  ]
+}
