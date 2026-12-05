@@ -185,7 +185,7 @@ class Tool(Model):
         self.grip = None      # (x, y, z) the hand holds
         self.display = None
 
-    def bx(self, lo, hi, mat, axis=None, angle=0.0, origin=None, label=""):
+    def bx(self, lo, hi, mat, axis=None, angle=0.0, origin=None, label="", skip=()):
         a = (lo[0] - 8, lo[1], lo[2] - 8)
         b = (hi[0] - 8, hi[1], hi[2] - 8)
         rot = None
@@ -193,7 +193,7 @@ class Tool(Model):
             assert angle in ALLOWED, angle
             o = origin or [(lo[i] + hi[i]) / 2 for i in range(3)]
             rot = (axis, -angle, (o[0] - 8, o[1], o[2] - 8))
-        return self.box(a, b, mat, rot=rot, skip=(), label=label)
+        return self.box(a, b, mat, rot=rot, skip=skip, label=label)
 
     def bar(self, p, q, thick, z0, z1, pal, L=(-0.3, 1.0), overlap=0.5, tones="WLMD", front=None, label=""):
         """Bar in the x/y plane from p to q (centre line), turned to the nearest 22.5 degrees, shaded towards L."""
@@ -633,7 +633,8 @@ def write_assets(out, models):
     for m in models:
         atlas, els = m.finalize()
         snap_alpha(atlas)
-        m.display = display_for(m, els)
+        # a model can bring its own poses (the watering cans hang from their handle)
+        m.display = m.make_display(els) if hasattr(m, "make_display") else display_for(m, els)
         for e in els:
             for v in e["from"] + e["to"]:
                 assert -16 <= v <= 32, (m.name, e["name"], v)
