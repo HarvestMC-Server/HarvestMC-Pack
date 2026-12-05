@@ -19,8 +19,8 @@ drawn at 3 + 7 - ascent (the first boss bar title is drawn at y 3).
 
 Hotbar: chunky wooden slot boxes and a vine selection ring (vanilla sprites re-skinned) and, from the same HUD bar,
 one decoration glyph pinned to the bottom of the screen: a grassy rail with a strip of water along the top of the
-hotbar, a mossy planter of tulips in the middle, end posts, cherry trees, bees, a berry bush, a little wagon, a
-vine-covered offhand box (F) and a chest (E) (farm_hotbar.py). No experience or locator bar.
+hotbar, a mossy planter of tulips in the middle, end posts, cherry trees, bees, a berry bush and a little wagon
+(farm_hotbar.py); nothing beside the hotbar. No experience or locator bar.
 
 Pause menu: grass-topped plank buttons, a light warm tint, and no title (the logo boss bar stays at the top). Instead
 the "Game Menu" title (lang menu.game) is a row of decoration glyphs that the shader pins to the bottom of the screen:

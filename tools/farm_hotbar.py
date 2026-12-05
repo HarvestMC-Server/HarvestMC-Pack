@@ -1,5 +1,6 @@
 """The farm hotbar: chunky wooden slot boxes under a grassy water channel, a mossy planter of tulips in the middle,
-cherry trees and bees at the ends, a vine selection ring, a vine-covered offhand box and a little chest. Original art
+cherry trees and bees at the ends and a vine selection ring. Nothing beside the hotbar (no offhand box or chest:
+too busy), apart from vanilla's own offhand box when something is held there. Original art
 painted in code (needs Pillow); sizes are GUI px. Run on its own for zoomed previews of every part:
 python3 farm_hotbar.py <out dir> <ascii.png>.
 
@@ -15,9 +16,6 @@ drawn over the hotbar sprite but under the selection and the items, and it leave
   cherry_tree()      the little pink trees at both ends
   bee()              the bees
   berry_block(), wagon()   things on the rail
-  vine_box()         the offhand box with vines (always shown; the offhand item sits in it)
-  chest()            a little chest on the right, with the inventory key
-  key_tag(letter)    the F / E key tags
 """
 import os
 import random
@@ -41,16 +39,11 @@ MOSS = {"out": hexc("#275d30"), "dark": hexc("#3f8d2d"), "base": hexc("#5db53b")
 PINK = {"out": hexc("#b9567f"), "shade": hexc("#d97399"), "mid": hexc("#ec95b2"), "light": hexc("#f5b3c7"),
         "hi": hexc("#fbd3df")}
 TRUNK = {"dark": hexc("#4a2416"), "base": hexc("#6a3822"), "lit": hexc("#8a4e30")}
-TAG = {"out": hexc("#1e1e26"), "fill": hexc("#3b3b47"), "lit": hexc("#5c5c6c"), "text": hexc("#ffffff"),
-       "dim": hexc("#b8b8c4")}
-GOLD = {"dark": hexc("#8a5a0a"), "base": hexc("#f2a81c"), "light": hexc("#ffd23f")}
 
 # the decoration canvas: canvas (x, y) is screen (centre - DECO_W/2 + x, bottom - DECO_H + y)
 DECO_W, DECO_H = 256, 56
 CX = DECO_W // 2
 BAR_X0, BAR_Y0 = CX - 91, DECO_H - 22          # the hotbar sprite inside the canvas
-OFF_X = CX - 120                               # left offhand box (vanilla's offhand sprite x)
-CHEST_X = CX + 98                              # right box (where vanilla puts the left-handed offhand box)
 POST_L, POST_R = CX - 96, CX + 89              # 7 px end posts, over the hotbar's outer columns
 BEAM_H = 17
 BEAM_Y = BAR_Y0 - BEAM_H                       # top row of the rail picture (grass blades start here)
@@ -152,7 +145,7 @@ def selection():
 
 
 def offhand(right=False):
-    """hud/hotbar_offhand_left/right.png: the plain box (the decoration draws its vines; same place, same box)."""
+    """hud/hotbar_offhand_left/right.png: a plain box (vanilla only shows it while something is in the offhand)."""
     im = new(29, 24)
     im.alpha_composite(box(22, 22), (7 if right else 0, 1))
     return im
@@ -422,73 +415,8 @@ def wagon():
     return cv
 
 
-LETTERS = {"F": ["###", "#..", "##.", "#..", "#.."], "E": ["###", "#..", "##.", "#..", "###"]}
-
-
-def key_tag(letter):
-    """A little key-cap tag with a letter (the default key for that slot)."""
-    w, h = 7, 9
-    im = new(w, h)
-    for y in range(h):
-        for x in range(w):
-            if not rounded(x, y, w, h, 1):
-                continue
-            ring = min(x, y, w - 1 - x, h - 1 - y)
-            im.putpixel((x, y), TAG["out"] if ring == 0 else (TAG["lit"] if y == 1 else TAG["fill"]))
-    for y, row in enumerate(LETTERS[letter]):
-        for x, ch in enumerate(row):
-            if ch == "#":
-                im.putpixel((2 + x, 2 + y), TAG["text"] if x > 0 or y in (0, 4) else TAG["dim"])
-    return im
-
-
-def vine_box():
-    """The offhand box: a vine over its top and down its right side, with square lime leaves."""
-    cv = new(27, 27)
-    place(cv, box(22, 22), 2, 4)
-    vine = new(27, 27)
-    path = [(x, 4 + (1 if (x // 4) % 2 else 0)) for x in range(2, 24)]
-    path += [(23 + (1 if (y // 4) % 2 else 0), y) for y in range(5, 19)]
-    for (x, y) in path:
-        put(vine, x, y, MOSS["light"])
-        put(vine, x, y + 1, MOSS["base"]) if y <= 5 else put(vine, x + 1, y, MOSS["base"])
-    vine = outline(vine, MOSS["out"], pad=0)
-    cv.alpha_composite(vine)
-    for (x, y, big) in ((0, 2, True), (3, 5, True), (9, 3, False), (14, 4, False), (18, 2, True), (21, 7, True),
-                        (23, 12, False), (22, 16, True)):
-        leaf(cv, x, y, big)
-    return cv
-
-
-def chest():
-    """A little chest of drawers with grass growing on top."""
-    w, h = 22, 22
-    im = new(w, h)
-    im.alpha_composite(box(w, 19, panel=False), (0, 3))
-    for x in range(w):                        # the grass on top
-        put(im, x, 0, MOSS["out"])
-        put(im, x, 1, MOSS["lime"] if x >= w - 4 else MOSS["light"])
-        put(im, x, 2, MOSS["base"])
-        put(im, x, 3, MOSS["dark"] if x % 6 not in (2, 3) else MOSS["base"])
-        if x % 6 in (2, 3):
-            put(im, x, 4, MOSS["dark"])
-    for x in (0, w - 1):
-        put(im, x, 0, CLEAR)
-        for y in (1, 2, 3):
-            put(im, x, y, MOSS["out"])
-    for top in (6, 13):                       # two drawers, each with a gold handle
-        for x in range(2, w - 2):
-            put(im, x, top, BOX["pshade"])
-            put(im, x, top + 6, BOX["lip"])
-            for y in range(top + 1, top + 6):
-                put(im, x, y, BOX["panel"])
-        for (dx, dy, c) in ((0, 2, "light"), (0, 3, "base"), (1, 2, "dark"), (1, 3, "dark")):
-            put(im, w // 2 - 1 + dx, top + dy, GOLD[c])
-    return im
-
-
 # ---------------------------------------------------------------------------------------------------------------
-def deco(with_chest=True, with_tags=True):
+def deco():
     """The whole decoration glyph (DECO_W x DECO_H)."""
     cv = new(DECO_W, DECO_H)
     beam = water_beam(POST_R - POST_L - 6)
@@ -509,15 +437,9 @@ def deco(with_chest=True, with_tags=True):
     place_bottom(cv, wagon(), CX + 32, GRASS_Y + 1)
     p = planter()
     place(cv, p, PLANTER_X0 - 1, BAR_Y0 - p.height)
-    place(cv, vine_box(), OFF_X - 2, BAR_Y0 - 4)
-    if with_chest:
-        place(cv, chest(), CHEST_X, BAR_Y0)
     place(cv, bee(), 4, 4)
     place(cv, flip(bee()), DECO_W - 20, 10)
     cv = shadow(cv, 60)
-    if with_tags:
-        place(cv, key_tag("F"), OFF_X - 4, BAR_Y0 - 5)
-        place(cv, key_tag("E"), CHEST_X + 18, BAR_Y0 + 5)
     # keep the slots clear (only the tops of a couple of moss strands reach into them)
     for i in range(9):
         for y in range(BAR_Y0 + 4, BAR_Y0 + 19):
@@ -632,12 +554,10 @@ def sheet(out, ascii_png=None):
              ("05_post", "5 End post", post(36), 8),
              ("06_tree", "6 Cherry tree", cherry_tree(2), 10),
              ("07_bee", "7 Bee", bee(), 16),
-             ("08_offhand", "8 Offhand box", comp(30, 30, [(vine_box(), 2, 2), (key_tag("F"), 0, 1)]), 11),
-             ("09_chest", "9 Chest", comp(30, 26, [(chest(), 2, 2), (key_tag("E"), 20, 7)]), 11),
-             ("10_left_plants", "10 Tulips + berry bush", comp(40, 20, [(tulip("red", 6), 1, 7),
+             ("08_left_plants", "8 Tulips + berry bush", comp(40, 20, [(tulip("red", 6), 1, 7),
                                                                       (berry_block(), 8, 6),
                                                                       (tulip("blue", 4), 22, 9)]), 11),
-             ("11_wagon", "11 Wagon", wagon(), 11)]
+             ("09_wagon", "9 Wagon", wagon(), 11)]
     for name, title, im, s in parts:
         bg = Image.new("RGBA", (im.width + 4, im.height + 4), plain)
         bg.alpha_composite(im, (2, 2))
