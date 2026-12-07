@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/bakery_oven_loaf_1"
+  },
+  "oversized_in_gui": true
+}

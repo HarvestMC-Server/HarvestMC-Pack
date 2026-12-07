@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/bakery_oven_velvet_cake_4"
+  },
+  "oversized_in_gui": true
+}

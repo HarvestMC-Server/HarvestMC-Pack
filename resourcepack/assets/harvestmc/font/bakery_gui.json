@@ -1,0 +1,73 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue2f0": -12
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/bakery_l1.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue400"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/bakery_l2.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue401"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/bakery_l3.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue402"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/bakery_l4.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue403"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/bakery_up2.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue404"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/bakery_up3.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue405"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harvestmc:font/gui/bakery_up4.png",
+      "height": 252,
+      "ascent": 39,
+      "chars": [
+        "\ue406"
+      ]
+    }
+  ]
+}

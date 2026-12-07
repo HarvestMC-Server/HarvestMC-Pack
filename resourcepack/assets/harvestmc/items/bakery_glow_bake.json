@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/bakery_glow_bake"
+  },
+  "oversized_in_gui": true
+}

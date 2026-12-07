@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/bakery_ready_carrot_cake_3"
+  },
+  "oversized_in_gui": true
+}

@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/bakery_reveal_bun"
+  },
+  "oversized_in_gui": true
+}

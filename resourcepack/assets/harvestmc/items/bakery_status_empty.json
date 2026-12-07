@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "harvestmc:item/bakery_status_empty"
+  },
+  "oversized_in_gui": true
+}
