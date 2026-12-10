@@ -1,12 +1,13 @@
 """Mini Me: a tiny chibi copy of the player as a pet.
 
-The head is the game's own player head (minecraft:player_head special model), so it is the owner's real head with the
-hat layer. The body, arms and legs are pack models made of one little face per skin pixel; every face has its own
-tint index, and the plugin reads the owner's skin and sends each pixel's colour as custom_model_data colours. So the
-outfit is copied from the skin pixel for pixel (the jacket/sleeve/pants layer wins where it is drawn), with no
-shaders, on any Java client.
+The head, body, arms and legs are pack models made of one little face per skin pixel; every face has its own tint
+index, and the plugin reads the owner's skin and sends each pixel's colour as custom_model_data colours. So the whole
+figure is copied from the skin pixel for pixel (the hat/jacket/sleeve/pants layer wins where it is drawn), with no
+shaders, on any Java client. (The game's own player head was tried first; it didn't sit on the body in game.)
+Out in the world each piece also carries the Mythic rarity's rainbow glow (pet_glow.py, models minime/world/<part>);
+the menu pictures use the plain pieces.
 
-Chibi sizes (model pixels): head 8 (the real head), body 8x12x4 skin pixels drawn 6.4 x 6 x 3.2, arms and legs
+Chibi sizes (model pixels): head 8, body 8x12x4 skin pixels drawn 6.4 x 6 x 3.2, arms and legs
 4x12x4 drawn 3.2 x 6 x 3.2 and 3.2 x 4.8 x 3.2. Slim (3 px) arms are stretched to 4 by the plugin (middle column
 twice), so one set of models fits every skin.
 
@@ -24,6 +25,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import pet_glow  # noqa: E402
 FACES = ["front", "back", "right", "left", "top", "bottom"]
 MC_FACE = {"front": "north", "back": "south", "right": "east", "left": "west", "top": "up", "bottom": "down"}
 NORMAL = {"front": (0, 0, -1), "back": (0, 0, 1), "right": (1, 0, 0), "left": (-1, 0, 0), "top": (0, 1, 0), "bottom": (0, -1, 0)}
@@ -47,6 +50,8 @@ ORDER = ["torso", "arm_right", "arm_left", "leg_right", "leg_left"]
 # pack names (the plugin's pet rig asks for <model>_body, _head, _arm0 (right), _arm1, _leg0 (right), _leg1)
 ITEM = {"torso": "body", "arm_right": "arm0", "arm_left": "arm1", "leg_right": "leg0", "leg_left": "leg1", "head": "head"}
 HEAD = dict(size=(8, 8, 8), base=(0, 0), outer=(32, 0), px=(1.0, 1.0, 1.0), x0=4.0, y0=NECK)
+PARTS["head"] = HEAD
+ORDER.append("head")             # last, so the other parts keep their colour indices
 # joints (model pixels, centred: x across, y up from the feet, z front to back)
 JOINTS = {"torso": (0.0, round(LEG + 6 * SY, 4), 0.0), "head": (0.0, NECK, 0.0),
           "arm_right": (round(6 * SX, 4), round(NECK - 0.7, 4), 0.0), "arm_left": (round(-6 * SX, 4), round(NECK - 0.7, 4), 0.0),
@@ -419,8 +424,7 @@ def posed(name, pts, pose):
 
 
 def figure_quads(skin, slim, pose):
-    """(points, normal, rgb) for every pixel face: head with its hat layer, then the copied body."""
-    px = skin.convert("RGBA").load()
+    """(points, normal, rgb) for every pixel face, as the game draws it."""
     quads = []
     cols = colours(skin, slim)
     for name in ORDER:
@@ -428,13 +432,6 @@ def figure_quads(skin, slim, pose):
         for (face, i, j, *_), c in zip(cells(part), cols[name]):
             lo, hi = quad(part, face, i, j)
             quads.append((name, corners(face, lo, hi), NORMAL[face], ((c >> 16) & 255, (c >> 8) & 255, c & 255)))
-    for layer, inflate in (("base", 0.0), ("outer", 0.25 / 4)):
-        for face, i, j, u, v, ou, ov in cells(HEAD):
-            c = px[u, v] if layer == "base" else px[ou, ov]
-            if layer == "outer" and c[3] < 128:
-                continue
-            lo, hi = quad(HEAD, face, i, j, inflate)
-            quads.append(("head", corners(face, lo, hi), NORMAL[face], c[:3]))
     out = []
     for name, pts, n, c in quads:
         P = posed(name, pts, pose)
@@ -587,7 +584,8 @@ def preview_still(skins, out):
 # ------------------------------------------------------------------ menu pictures (gui frames)
 # The menu Mini Me is one item: a composite of the player head (base model = that frame's gui transform) and the five
 # copied parts, each moved by its own gui transform, so arms and legs move between frames. Colours come from the
-# item's custom_model_data colours: torso 0..351, right arm 352.., left arm 576.., right leg 800.., left leg 1024..
+# item's custom_model_data colours: torso 0..351, right arm 352.., left arm 576.., right leg 800.., left leg 1024..,
+# head 1248..1631
 NS = "harvestmc"
 GUI_VIEW = (14.0, 160.0, 0.0)
 GUI_SIZES = {"stage": (2, 100, 60, -22, 0), "panel": (3, 54, 34, -22, 9), "cell": (5, 16, 15, -7, 0)}
@@ -602,12 +600,6 @@ for _n in ORDER:
     OFFSET[_n] = _o
     _o += len(cells(PARTS[_n]))
 TINTS = _o
-HEAD_Q0 = None
-
-
-def head_base():
-    """Player head model space (16ths, x4..12 y0..8 z4..12, face +z) to the figure: turn round, lift onto the neck."""
-    return ry(math.pi), np.array([0.0, NECK, 0.0])
 
 
 def euler_xyz(R):
@@ -660,16 +652,12 @@ def gui_xf(size, anim, i):
     C = np.array(JOINTS["torso"])
     B = body_rot(pose)
     out = {}
-    for name in ["head"] + ORDER:
+    for name in ORDER:
         R = part_rot(name, pose)
         J = np.array(JOINTS[name]) if name != "torso" else C
-        if name == "head":
-            Q0, o0 = head_base()
-        else:
-            Q0, o0 = np.eye(3), np.zeros(3)
         lift = np.array([0.0, pose.lift, 0.0])
-        T = t + k * (V @ (C + B @ (J - C + R @ (Q0 @ np.array([0.0, 8.0, 0.0]) + o0 - J)) + lift))
-        Rg = V @ B @ R @ Q0
+        T = t + k * (V @ (C + B @ (J - C + R @ (np.array([0.0, 8.0, 0.0]) - J)) + lift))
+        Rg = V @ B @ R
         e = euler_xyz(Rg)
         back = rx(math.radians(e[0])) @ ry(math.radians(e[1])) @ rz(math.radians(e[2]))
         assert np.allclose(back, Rg, atol=1e-6), (name, e)
@@ -693,21 +681,11 @@ def part_m_quads():
             lo, hi = quad(part, face, i, j)
             qs.append((face, np.array(corners(face, lo, hi), float) + np.array([8.0, 0.0, 8.0])))
         out[name] = qs
-    Q0, o0 = head_base()
-    qs = []
-    for layer, inflate in (("base", 0.0), ("outer", 0.25 / 4)):
-        for face, i, j, u, v, ou, ov in cells(HEAD):
-            lo, hi = quad(HEAD, face, i, j, inflate)
-            P = np.array(corners(face, lo, hi), float)
-            m = (P - o0) @ Q0 + np.array([8.0, 0.0, 8.0])        # Q0 inverse = Q0 transposed
-            qs.append((face, m, layer, (u, v) if layer == "base" else (ou, ov)))
-    out["head"] = qs
     return out
 
 
 def render_gui(skin, slim, xfs, S=3, pad=60):
     """The frame as the game draws it in a slot: returns (image, x, y of the slot centre in it)."""
-    px = skin.convert("RGBA").load()
     cols = colours(skin, slim)
     mq = part_m_quads()
     light = np.array([0.2, 0.6, 0.77])
@@ -718,20 +696,10 @@ def render_gui(skin, slim, xfs, S=3, pad=60):
         R = rx(e[0]) @ ry(e[1]) @ rz(e[2])
         k = xf["scale"][0]
         T = np.array(xf["translation"], float)
-        for n_i, item in enumerate(mq[name]):
-            if name == "head":
-                face, m, layer, (u, v) = item
-                c = px[u, v]
-                if layer == "outer" and c[3] < 128:
-                    continue
-                col = c[:3]
-            else:
-                face, m = item
-                cc = cols[name][n_i]
-                col = ((cc >> 16) & 255, (cc >> 8) & 255, cc & 255)
+        for n_i, (face, m) in enumerate(mq[name]):
+            cc = cols[name][n_i]
+            col = ((cc >> 16) & 255, (cc >> 8) & 255, cc & 255)
             n = R @ np.array(NORMAL[face], float)
-            if name == "head":
-                n = R @ (head_base()[0].T @ np.array(NORMAL[face], float))
             if n[2] <= 0.01:
                 continue
             P = T + (k * (m - 8.0)) @ R.T
@@ -746,6 +714,19 @@ def render_gui(skin, slim, xfs, S=3, pad=60):
     return im, W // 2, H // 2
 
 
+def part_box(name):
+    """The part's box in model coordinates (the pack model's elements are its pixel faces)."""
+    els = elements(name)
+    lo = [min(min(e["from"][i], e["to"][i]) for e in els) for i in range(3)]
+    hi = [max(max(e["from"][i], e["to"][i]) for e in els) for i in range(3)]
+    return {"from": lo, "to": hi}
+
+
+def glow(name):
+    """The Mythic rainbow glow round one piece, the rainbow running from its feet to the top of its head."""
+    return pet_glow.shells([part_box(name)], "mythic", (0.0, HEIGHT))
+
+
 def write_assets(out):
     a = os.path.join(out, "assets", NS)
     md = os.path.join(a, "models/item/minime")
@@ -756,25 +737,28 @@ def write_assets(out):
     Image.new("RGBA", (16, 16), (255, 255, 255, 255)).save(os.path.join(tex, "white.png"))
     farmer = colours(samples()[0][0], False)
     texture = {"w": f"{NS}:item/minime/white", "particle": f"{NS}:item/minime/white"}
+    os.makedirs(os.path.join(md, "world"), exist_ok=True)
+    pet_glow.texture("mythic").save(os.path.join(a, "textures/item", "pet_glow_mythic.png"))
     for name in ORDER:
+        els = elements(name)
         with open(os.path.join(md, f"{ITEM[name]}.json"), "w") as f:
-            json.dump({"textures": texture, "elements": elements(name)}, f, separators=(",", ":"))
+            json.dump({"textures": texture, "elements": els}, f, separators=(",", ":"))
+        with open(os.path.join(md, "world", f"{ITEM[name]}.json"), "w") as f:
+            json.dump({"textures": {**texture, "g": pet_glow.tex_ref("mythic")}, "elements": els + glow(name)}, f,
+                      separators=(",", ":"))
         tints = [{"type": "minecraft:custom_model_data", "index": i, "default": c} for i, c in enumerate(farmer[name])]
         with open(os.path.join(idir, f"minime_{ITEM[name]}.json"), "w") as f:
-            json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/minime/{ITEM[name]}", "tints": tints}}, f, separators=(",", ":"))
-    with open(os.path.join(md, "head.json"), "w") as f:
-        json.dump({"textures": {"particle": f"{NS}:item/minime/white"}}, f)
-    with open(os.path.join(idir, "minime_head.json"), "w") as f:
-        json.dump({"model": {"type": "minecraft:special", "base": f"{NS}:item/minime/head", "model": {"type": "minecraft:player_head"}}}, f)
+            json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/minime/world/{ITEM[name]}", "tints": tints}}, f,
+                      separators=(",", ":"))
 
-    gui_tints = {n: [{"type": "custom_model_data", "index": OFFSET[n] + i} for i in range(len(cells(PARTS[n])))] for n in ORDER}
+    # every tint needs its default (the game drops the whole item without one): the farmer's colours
+    gui_tints = {n: [{"type": "custom_model_data", "index": OFFSET[n] + i, "default": c} for i, c in enumerate(farmer[n])] for n in ORDER}
 
     def composite(code):
         fd = os.path.join(md, "gui", str(code))
         os.makedirs(fd, exist_ok=True)
         return {"type": "minecraft:composite", "models":
-                [{"type": "minecraft:special", "base": f"{NS}:item/minime/gui/{code}/head", "model": {"type": "minecraft:player_head"}}]
-                + [{"type": "minecraft:model", "model": f"{NS}:item/minime/gui/{code}/{ITEM[n]}", "tints": gui_tints[n]} for n in ORDER]}
+                [{"type": "minecraft:model", "model": f"{NS}:item/minime/gui/{code}/{ITEM[n]}", "tints": gui_tints[n]} for n in ORDER]}
 
     entries = []
     n_frames = 0

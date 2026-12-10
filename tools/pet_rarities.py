@@ -15,7 +15,9 @@ it for every model and part before anything is written.
 
 Models pet_<animal>_<rarity> and their rig parts pet_<animal>_<rarity>_<part> (body, head, leg0.., tail, wing0..),
 so the plugin's rig (pets.animals.<animal>.rig) moves them all the same way, and pet_<animal>_shadow (the common
-animal in dark blue, for the reveal's spinning shadow).
+animal in dark blue, for the reveal's spinning shadow). Out in the world a pet shows its rarity by a glow in the
+rarity's colour (pet_glow.py): only the rig parts carry it, so the menus' pictures (which use the whole model) stay
+clean. Common pets have none.
 
 Standalone: python3 pet_rarities.py <out dir> [--previews <dir>]. Original art painted in code.
 """
@@ -26,6 +28,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
+import pet_glow  # noqa: E402
 import pets  # noqa: E402
 from lib import P, ov_draw, rgb  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -225,8 +228,47 @@ def write_assets(out):
             json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/{m.name}"}}, f, indent=2)
         if not getattr(m, "recolor", False):
             pets.write_parts(a, m, els)
+            glow_parts(a, m, els)
+    pet_glow.write_textures(a)
     print("checked", len(models), "models: all faces present, no see-through pixels")
     return models
+
+
+def rarity_of(m):
+    r = m.name.rsplit("_", 1)[1]
+    return r if r in pet_glow.GLOW else None
+
+
+def glow_parts(a, m, els):
+    """Adds the rarity glow to each rig part model (written by pets.write_parts)."""
+    r = rarity_of(m)
+    if r is None:
+        return
+    ys = [v for e in els for v in (e["from"][1], e["to"][1])]
+    n = 0
+    for part in dict.fromkeys(m.parts):
+        sub = [e for e, p in zip(els, m.parts) if p == part]
+        path = os.path.join(a, "models/item", f"{m.name}_{part}.json")
+        model = json.load(open(path))
+        glow = pet_glow.shells(sub, r, (min(ys), max(ys)))
+        model["textures"]["g"] = pet_glow.tex_ref(r)
+        model["elements"] = model["elements"] + glow
+        with open(path, "w") as f:
+            json.dump(model, f, indent=1)
+        n += len(glow)
+    m.glow_planes = n
+
+
+def glow_view(m, els):
+    """The whole animal with every part's glow, for previews: (solid els, glow els)."""
+    r = rarity_of(m)
+    if r is None:
+        return els, []
+    ys = [v for e in els for v in (e["from"][1], e["to"][1])]
+    glow = []
+    for part in dict.fromkeys(m.parts):
+        glow += pet_glow.shells([e for e, p in zip(els, m.parts) if p == part], r, (min(ys), max(ys)))
+    return els, glow
 
 
 def previews(models, out):

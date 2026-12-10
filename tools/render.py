@@ -130,7 +130,7 @@ def render_groups(groups, yaw=35, pitch=24, scale=9.0, size=(560, 560), center=N
                     n = Rm @ n
                 if n @ c <= 0.01:
                     continue
-                quads.append((float(np.mean([p @ c for p in pts])), pts, n, f_["uv"], gi))
+                quads.append((float(np.mean([p @ c for p in pts])), pts, n if e.get("shade", True) else None, f_["uv"], gi))
     quads.sort(key=lambda q: q[0])
     canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     for depth, pts, n, uv, gi in quads:
@@ -163,7 +163,7 @@ def render_groups(groups, yaw=35, pitch=24, scale=9.0, size=(560, 560), center=N
         ox = cc + a * minx + b_ * miny
         oy = ff + d * minx + e_ * miny
         layer = tex.transform((ow, oh), Image.AFFINE, (a, b_, ox, d, e_, oy), Image.NEAREST)
-        k = 0.58 + 0.5 * max(0.0, float(n @ light))
+        k = 1.0 if n is None else 0.58 + 0.5 * max(0.0, float(n @ light))      # shade: false faces are not shaded
         arr = np.asarray(layer, dtype=np.float32)
         arr[..., :3] = np.clip(arr[..., :3] * k, 0, 255)
         canvas.alpha_composite(Image.fromarray(arr.astype(np.uint8), "RGBA"), (minx, miny))
