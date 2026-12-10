@@ -33,7 +33,7 @@ def shade(c, f):
 
 def blocky(base, spot=None, cell=3.0, thr=0.62, var=0.05, edge=0.06, seed=0):
     def f(ctx):
-        w, h = max(1, round(ctx.w)), max(1, round(ctx.h))
+        w, h = max(1, math.ceil(ctx.w - 1e-6)), max(1, math.ceil(ctx.h - 1e-6))   # ceil: a 2.5-wide face needs 3 cells, or its last pixels stay see-through
         r = random.Random(seed * 7919 + ctx.rng.randint(0, 10 ** 6))
         grid = None
         if spot:
@@ -95,7 +95,7 @@ EYE = "#111014"
 
 def coat(base, dark=None, light=None, cell=2.2, var=0.06, seed=0, thr_dark=0.68, thr_light=0.7):
     def f(ctx):
-        w, h = max(1, round(ctx.w)), max(1, round(ctx.h))
+        w, h = max(1, math.ceil(ctx.w - 1e-6)), max(1, math.ceil(ctx.h - 1e-6))   # ceil: a 2.5-wide face needs 3 cells, or its last pixels stay see-through
         r = random.Random(seed * 7919 + ctx.rng.randint(0, 10 ** 6))
 
         def noise():
