@@ -21,10 +21,11 @@ import os
 from PIL import Image
 
 NS = "harvestmc"
-# margin (model pixels, times k), alpha, toward white. Soft: thin and see-through, about 60% strong right at the edge
-# (all layers stacked) fading to nothing 1.2 px out (pack v96; v94/v95 went 1.7 px out and nearly solid at the edge).
-LAYERS = ((0.12, 80, 0.15), (0.35, 56, 0.0), (0.62, 38, 0.0), (0.9, 24, 0.0), (1.2, 12, 0.0))
-GLOW = {"uncommon": ["#6EE36E"], "rare": ["#4FB2FF"], "epic": ["#C77DFF"], "legendary": ["#FFC233"],
+# margin (model pixels, times k), alpha, toward white. About 87% strong right at the edge (all layers stacked), fading
+# to nothing 1.6 px out, in strong colours so the rarity reads at a glance (pack v97). v95 was nearly solid and
+# whitish at the edge (too strong); v96 was 60% and 1.2 px (too faint to tell the rarity).
+LAYERS = ((0.12, 135, 0.08), (0.4, 105, 0.0), (0.7, 76, 0.0), (1.0, 50, 0.0), (1.3, 30, 0.0), (1.6, 15, 0.0))
+GLOW = {"uncommon": ["#4DF25A"], "rare": ["#33A6FF"], "epic": ["#B866FF"], "legendary": ["#FFB81C"],
         "mythic": ["#ff5f6d", "#ffa64d", "#fff06a", "#6bff8f", "#57d4ff", "#9b7dff", "#ff5fd2"]}
 MIN_SIDE = 0.8
 MAIN = 0.3                   # share of the piece's biggest box (by volume) a box needs to glow
