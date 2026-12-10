@@ -137,35 +137,30 @@ def rarity_of(m):
 
 
 def glow_parts(a, m, els):
-    """Adds the rarity glow to each rig part model (written by pets.write_parts)."""
-    r = rarity_of(m)
-    if r is None:
+    """Adds the rarity glow to each rig part model (written by pets.write_parts): one outline round the whole animal."""
+    _, glow = glow_view(m, els)
+    if not glow:
         return
-    ys = [v for e in els for v in (e["from"][1], e["to"][1])]
-    n = 0
-    for part in dict.fromkeys(m.parts):
-        sub = [e for e, p in zip(els, m.parts) if p == part]
+    for part, g in glow.items():
         path = os.path.join(a, "models/item", f"{m.name}_{part}.json")
         model = json.load(open(path))
-        glow = pet_glow.shells(sub, r, (min(ys), max(ys)))
-        model["textures"]["g"] = pet_glow.tex_ref(r)
-        model["elements"] = model["elements"] + glow
+        model["textures"]["g"] = pet_glow.tex_ref(rarity_of(m))
+        model["elements"] = model["elements"] + g
         with open(path, "w") as f:
             json.dump(model, f, indent=1)
-        n += len(glow)
-    m.glow_planes = n
+    m.glow_planes = sum(len(g) for g in glow.values())
 
 
 def glow_view(m, els):
-    """The whole animal with every part's glow, for previews: (solid els, glow els)."""
+    """(solid els, {part: glow els}) for the animal as it stands; no glow for common."""
     r = rarity_of(m)
     if r is None:
-        return els, []
+        return els, {}
     ys = [v for e in els for v in (e["from"][1], e["to"][1])]
-    glow = []
-    for part in dict.fromkeys(m.parts):
-        glow += pet_glow.shells([e for e, p in zip(els, m.parts) if p == part], r, (min(ys), max(ys)))
-    return els, glow
+    # tails and wings get no glow of their own (their rings would lie over the body)
+    parts = {part: [e for e, p in zip(els, m.parts) if p == part] for part in dict.fromkeys(m.parts)
+             if part != "tail" and not part.startswith("wing")}
+    return els, pet_glow.outline(parts, r, (min(ys), max(ys)))
 
 
 def previews(models, out):

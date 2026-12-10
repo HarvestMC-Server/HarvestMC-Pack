@@ -1,13 +1,17 @@
-"""The rarity glow round a pet out in the world: no particles, just a soft halo in its rarity's colour, built into the
-models of its rig pieces (pet_<animal>_<rarity>_<part>, minime/<part>_glow).
+"""The rarity glow round a pet out in the world: no particles, just a soft outline in its rarity's colour round the
+whole animal, built into the models of its rig pieces (pet_<animal>_<rarity>_<part>, minime/world/<part>).
 
-Like the creator companions' glow (companions.add_glow): every big box of a piece gets nested see-through shells.
-Each shell is an "inverted hull", six planes round the box that each show only their inward face, so from any side
-you see the planes behind the box and never the ones in front; past the box's edge they make a ring. LAYERS fade it
-out a little at a time: strong and whitish close in, faint at the edge. The shells of one layer are merged: a plane
-inside another box's shell is cut away there, so a leg and its hoof get one clean ring. Boxes smaller than MIN_SIDE,
-or lying inside a bigger box (a collar), get none; small boxes get a thinner glow (k). The planes are lit as if in
-daylight (light_emission), so the glow shows at night too. Common pets have no glow.
+Like the creator companions' glow (companions.add_glow): every big box gets nested see-through shells. Each shell is
+an "inverted hull", six planes round the box that each show only their inward face, so from any side you see the
+planes behind the box and never the ones in front; past the box's edge they make a ring. LAYERS fade it out a little
+at a time. The shells of one layer are merged across the whole animal (outline()): a plane inside another box's shell
+(of any piece, as the pet stands) is cut away there, so the glow runs round the animal's outline as one, with no ring
+where a leg meets the body or the head meets the neck. Each piece keeps the planes of its own boxes, so the outline
+moves with the legs and head. Only the main shapes glow: in each piece the boxes at least MAIN of its biggest (the
+body, the head, the legs), not the ears, horns, snout, beak or comb, and the caller leaves out tails and wings; their
+rings would sit in front of the face or body and tint it. Boxes smaller than MIN_SIDE, or lying inside a bigger box,
+get none either. The planes are lit as if in daylight (light_emission), so the glow shows at night too. Common pets
+have no glow.
 
 The glow's colours live in their own little texture (pet_glow_<rarity>): one column per layer, top row = top of the
 glow; a single colour, or a gradient from the bottom of the pet to the top (the Mini Me's rainbow).
@@ -17,12 +21,14 @@ import os
 from PIL import Image
 
 NS = "harvestmc"
-# margin (model pixels, times k), alpha, toward white
-LAYERS = ((0.12, 205, 0.5), (0.3, 165, 0.25), (0.52, 128, 0.08), (0.78, 96, 0.0), (1.06, 68, 0.0), (1.36, 44, 0.0),
-          (1.7, 24, 0.0))
+# margin (model pixels, times k), alpha, toward white. Soft: thin and see-through, about 60% strong right at the edge
+# (all layers stacked) fading to nothing 1.2 px out (pack v96; v94/v95 went 1.7 px out and nearly solid at the edge).
+LAYERS = ((0.12, 80, 0.15), (0.35, 56, 0.0), (0.62, 38, 0.0), (0.9, 24, 0.0), (1.2, 12, 0.0))
 GLOW = {"uncommon": ["#6EE36E"], "rare": ["#4FB2FF"], "epic": ["#C77DFF"], "legendary": ["#FFC233"],
         "mythic": ["#ff5f6d", "#ffa64d", "#fff06a", "#6bff8f", "#57d4ff", "#9b7dff", "#ff5fd2"]}
 MIN_SIDE = 0.8
+MAIN = 0.3                   # share of the piece's biggest box (by volume) a box needs to glow
+SNAP = 0.6                   # a side sticking out less than this past a bigger box it touches glows from that box's side
 COL = 4                      # texture pixels per layer column
 SIZE = 32                    # texture size (square)
 ROWS = SIZE - 4              # rows of the height gradient (two spare rows top and bottom)
@@ -94,7 +100,7 @@ def _rot_key(e):
 
 
 def boxes(els):
-    """The boxes that get a glow: (lo, hi, rotation, k), biggest first."""
+    """The boxes that get a glow: (lo, hi, rotation), biggest first."""
     cand = []
     for e in els:
         lo = [min(e["from"][i], e["to"][i]) for i in range(3)]
@@ -104,24 +110,52 @@ def boxes(els):
             continue
         cand.append((lo, hi, e.get("rotation"), sides))
     cand.sort(key=lambda b: -(b[3][0] * b[3][1] * b[3][2]))
+    if cand:
+        big = cand[0][3][0] * cand[0][3][1] * cand[0][3][2]
+        cand = [b for b in cand if b[3][0] * b[3][1] * b[3][2] >= MAIN * big]
     out = []
     for lo, hi, rot, sides in cand:
         inside = any(_rot_key({"rotation": rot}) == _rot_key({"rotation": r2})
                      and all(lo2[i] - 0.35 <= lo[i] and hi[i] <= hi2[i] + 0.35 for i in range(3))
-                     for lo2, hi2, r2, _ in out)
-        if inside:
-            continue
-        k = max(0.45, min(1.0, min(sides) / 2.6))
-        out.append((lo, hi, rot, k))
+                     for lo2, hi2, r2 in out)
+        if not inside:
+            out.append((lo, hi, rot))
     return out
 
 
-def shells(els, rarity, y_range, scale=1.0):
-    """Glow elements (texture #g) round the big boxes of els. y_range: (bottom, top) of the whole pet in model pixels,
-    for the height gradient. scale: how big the glow is (1 = LAYERS as they are)."""
-    bx = boxes(els)
-    solid = [([min(e["from"][i], e["to"][i]) for i in range(3)], [max(e["from"][i], e["to"][i]) for i in range(3)],
-              _rot_key(e)) for e in els]
+def _snap(owned):
+    """A head a hair wider than the body would hang its ring over the body's side: where a box sticks out past a
+    bigger box of another piece (that it touches) by less than SNAP, its glow starts from the bigger box's side."""
+    vol = [(hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]) for _, lo, hi, _ in owned]
+    out = []
+    for i, (name, lo, hi, rot) in enumerate(owned):
+        lo, hi = list(lo), list(hi)
+        for j, (oname, olo, ohi, orot) in enumerate(owned):
+            if oname == name or vol[j] <= vol[i] or _rot_key({"rotation": rot}) != _rot_key({"rotation": orot}):
+                continue
+            for a in range(3):
+                rest = [b for b in range(3) if b != a]
+                if not all(lo[b] <= ohi[b] + 1e-4 and olo[b] <= hi[b] + 1e-4 for b in rest):
+                    continue
+                if 0 < olo[a] - lo[a] <= SNAP and hi[a] > olo[a]:
+                    lo[a] = olo[a]
+                if 0 < hi[a] - ohi[a] <= SNAP and lo[a] < ohi[a]:
+                    hi[a] = ohi[a]
+        out.append((name, lo, hi, rot))
+    return out
+
+
+def outline(parts, rarity, y_range, scale=1.0):
+    """The glow round a whole animal: parts is {piece: its elements} as the pet stands; returns {piece: glow elements
+    (texture #g)}. y_range: (bottom, top) of the animal in model pixels, for the height gradient. scale: how far out
+    the glow reaches (1 = LAYERS as they are)."""
+    owned = []                                         # (piece, lo, hi, rotation), every piece's glowing boxes
+    solid = []
+    for name, els in parts.items():
+        owned += [(name, lo, hi, rot) for lo, hi, rot in boxes(els)]
+        solid += [([min(e["from"][i], e["to"][i]) for i in range(3)], [max(e["from"][i], e["to"][i]) for i in range(3)],
+                   _rot_key(e)) for e in els]
+    owned = _snap(owned)
     ylo, yhi = y_range
     out_m = LAYERS[-1][0] * scale
     ylo -= out_m
@@ -132,19 +166,18 @@ def shells(els, rarity, y_range, scale=1.0):
         t = (yhi - y) / (yhi - ylo)
         return (2 + min(max(t, 0.0), 1.0) * (ROWS - 1) + 0.5) / W * 16
 
-    out = []
+    out = {name: [] for name in parts}
     for li, (margin, _, _) in enumerate(LAYERS):
         u0, u1 = round((li * COL + 1) / W * 16, 5), round((li * COL + COL - 1) / W * 16, 5)
-        grown = []
-        for lo, hi, rot, k in bx:
-            d = margin * k * scale
-            grown.append(([lo[i] - d for i in range(3)], [hi[i] + d for i in range(3)], _rot_key({"rotation": rot}), rot))
-        for i, (glo, ghi, key, rot) in enumerate(grown):
+        d = margin * scale
+        grown = [(name, [lo[i] - d for i in range(3)], [hi[i] + d for i in range(3)], _rot_key({"rotation": rot}), rot)
+                 for name, lo, hi, rot in owned]
+        for i, (name, glo, ghi, key, rot) in enumerate(grown):
             box = [(glo[a], ghi[a]) for a in range(3)]
             for face, (axis, end, (pa, pb)) in FACES.items():
                 c = box[axis][end]
                 rects = [(box[pa][0], box[pa][1], box[pb][0], box[pb][1])]
-                for j, (olo, ohi, okey, _) in enumerate(grown):
+                for j, (_, olo, ohi, okey, _) in enumerate(grown):
                     if j == i or okey != key:
                         continue
                     other = [(olo[a], ohi[a]) for a in range(3)]
@@ -170,5 +203,5 @@ def shells(els, rarity, y_range, scale=1.0):
                         el["rotation"] = rot
                     for v in el["from"] + el["to"]:
                         assert -16 <= v <= 32, ("glow out of bounds", v)
-                    out.append(el)
+                    out[name].append(el)
     return out

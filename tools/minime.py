@@ -722,9 +722,15 @@ def part_box(name):
     return {"from": lo, "to": hi}
 
 
+_GLOW = None
+
+
 def glow(name):
-    """The Mythic rainbow glow round one piece, the rainbow running from its feet to the top of its head."""
-    return pet_glow.shells([part_box(name)], "mythic", (0.0, HEIGHT))
+    """The piece's share of the Mythic rainbow outline round the whole Mini Me (feet to the top of its head)."""
+    global _GLOW
+    if _GLOW is None:
+        _GLOW = pet_glow.outline({n: [part_box(n)] for n in ORDER}, "mythic", (0.0, HEIGHT))
+    return _GLOW[name]
 
 
 def write_assets(out):
