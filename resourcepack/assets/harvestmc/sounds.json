@@ -1,0 +1,7 @@
+{
+  "music.welcome": {
+    "sounds": [
+      {"name": "harvestmc:music/welcome", "stream": true}
+    ]
+  }
+}
